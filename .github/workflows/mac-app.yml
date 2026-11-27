@@ -1,0 +1,57 @@
+name: Mac-App bauen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mac/**"
+      - "index.html"
+      - "icons/**"
+      - ".github/workflows/mac-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: App bauen
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: ./mac/build.sh
+
+      - name: Starttest (App muss 10 Sekunden laufen)
+        run: |
+          ./build/Klassen-Timer.app/Contents/MacOS/Klassen-Timer &
+          PID=$!
+          sleep 12
+          screencapture -x build/screenshot.png || true
+          if kill -0 "$PID" 2>/dev/null; then
+            echo "App läuft."
+            kill "$PID"
+          else
+            echo "App ist abgestürzt."
+            exit 1
+          fi
+
+      - name: Dateien sichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: Klassen-Timer-Mac
+          path: |
+            build/Klassen-Timer-Mac.zip
+            build/screenshot.png
+          if-no-files-found: warn
+
+      - name: Als Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "mac-${{ github.run_number }}" build/Klassen-Timer-Mac.zip \
+            --title "Klassen-Timer für Mac – Build ${{ github.run_number }}" \
+            --notes "ZIP herunterladen, entpacken, Klassen-Timer.app in den Ordner Programme ziehen. Beim ersten Start: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen." \
+            --latest

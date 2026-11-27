@@ -14,3 +14,14 @@ Ein Timer für den Unterricht, mit Eule, Lautstärke-Ampel und **Stecknadelstill
 Keine Konten, keine Werbung, keine Tracker, keine externen Dienste.
 Das Mikrofon misst nur die Lautstärke. Es wird nichts aufgenommen, gespeichert oder übertragen.
 Auf dem Gerät gespeichert werden nur die gesammelte Stecknadel-Zeit, das Ziel, der Belohnungstext und die Einstellungen. Es werden keine Namen gespeichert.
+
+## Mac-App
+
+Unter [Releases](../../releases/latest) liegt eine Mac-App (`Klassen-Timer-Mac.zip`). Sie enthält denselben Timer, kann aber zusätzlich:
+
+- **immer im Vordergrund schweben**, auch über Vollbild-Apps (z. B. Explain Everything),
+- über eine **Eule in der Menüleiste** mit einem Klick gezeigt oder versteckt werden (Rechtsklick: Menü),
+- per Menü oder **⌥⌘1–8** in eine Ecke, eine Bildschirmhälfte oder auf den ganzen Bildschirm springen.
+
+Installation: ZIP entpacken, `Klassen-Timer.app` in *Programme* ziehen, beim ersten Start unter *Systemeinstellungen → Datenschutz & Sicherheit* „Dennoch öffnen“ bestätigen (die App ist nicht von Apple signiert).
+Die App wird automatisch von GitHub Actions gebaut (`mac/`, `.github/workflows/mac-app.yml`).

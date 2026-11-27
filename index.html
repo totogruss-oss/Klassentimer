@@ -714,7 +714,7 @@
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
   <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
   <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.</p>
-  <p style="color:var(--muted);font-size:14px">Version 2.0</p>
+  <p style="color:var(--muted);font-size:14px">Version 2.1</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -1196,21 +1196,28 @@
   // =========================================================
   // Vollbild, Wachhalten, Ausblenden der Leisten
   // =========================================================
+  // Brücke zur Mac-App (nur vorhanden, wenn der Timer in der Mac-App läuft)
+  const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kt;
+  function toNative(msg) { try { if (native) native.postMessage(msg); } catch (e) {} }
+
   function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
   function toggleFs() {
+    if (native) { toNative({ type: "fullscreen" }); return; }
     const el = document.documentElement;
     try {
       if (!isFs()) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
       else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     } catch (e) {}
   }
-  if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $("fsBtn").style.display = "none";
+  if (!native && !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $("fsBtn").style.display = "none";
   document.addEventListener("fullscreenchange", scheduleIdle);
   document.addEventListener("webkitfullscreenchange", scheduleIdle);
 
   let wakeLock = null;
+  let nativeAwake = null;
   async function updateWakeLock() {
     const want = timer.running || pin.running;
+    if (native && nativeAwake !== want) { nativeAwake = want; toNative({ type: "running", value: want }); }
     try {
       if (want && !wakeLock && "wakeLock" in navigator && document.visibilityState === "visible") {
         wakeLock = await navigator.wakeLock.request("screen");
