@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Klassen-Timer</title>
+<meta name="description" content="Klassen-Timer mit Eule, Lautstärke-Ampel und Stecknadelstille – läuft offline, ohne Werbung, ohne Konten.">
+<meta name="theme-color" content="#fdfcf7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Klassen-Timer">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  /* =========================================================
+     Farben: "Heft" (hell, Karopapier) und "Tafel" (dunkel, Kreide)
+     ========================================================= */
+  :root {
+    --bg: #fdfcf7;
+    --grid: rgba(70, 120, 190, .16);
+    --margin: rgba(220, 60, 60, .35);
+    --text: #1d2a44;
+    --muted: #5d6b82;
+    --panel: rgba(255, 255, 255, .92);
+    --panel-line: #d9dfe9;
+    --btn: #ffffff;
+    --btn-line: #c9d2e0;
+    --btn-hover: #eef3fb;
+    --accent: #2563eb;
+    --accent-ink: #ffffff;
+    --ok: #16a34a;
+    --warn: #ea580c;
+    --end: #dc2626;
+    --track: #e3e8f0;
+    --owl: #9a6b43;
+    --owl-dark: #6f4a2c;
+    --owl-belly: #e8cfa6;
+    --owl-face: #f3e3c6;
+    --pin-head: #e11d48;
+    --floor: #c08a55;
+    --floor-line: #9b6b3d;
+    --hand: "Chalkboard SE", "Chalkboard", "Marker Felt", "Comic Sans MS", "Segoe Print", cursive;
+    --digits: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Segoe UI", system-ui, sans-serif;
+  }
+  body.tafel {
+    --bg: #24392f;
+    --grid: rgba(255, 255, 255, .035);
+    --margin: transparent;
+    --text: #f4f1e6;
+    --muted: #b9c4b5;
+    --panel: rgba(22, 36, 29, .94);
+    --panel-line: #3d5548;
+    --btn: #2f4a3d;
+    --btn-line: #4b6a5a;
+    --btn-hover: #3a5a4a;
+    --accent: #7cc4f5;
+    --accent-ink: #10231a;
+    --ok: #86efac;
+    --warn: #fcd34d;
+    --end: #fca5a5;
+    --track: #35503f;
+    --owl-face: #f6ead2;
+    --floor: #8a6440;
+    --floor-line: #6c4c2f;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(90deg, transparent 58px, var(--margin) 58px, var(--margin) 60px, transparent 60px),
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 100% 100%, 28px 28px, 28px 28px;
+    color: var(--text);
+    font-family: var(--hand);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* ---------- Kopfleiste ---------- */
+  #topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px 0 72px;
+    flex-wrap: wrap;
+    transition: opacity .4s;
+  }
+  .tabs { display: flex; gap: 6px; }
+  .tab {
+    font-size: 19px;
+    padding: 9px 16px;
+    min-height: 46px;
+    border-radius: 14px 14px 6px 6px;
+  }
+  .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  #badges { display: flex; gap: 6px; margin-left: 6px; }
+  .badge {
+    font-family: var(--digits);
+    font-variant-numeric: tabular-nums;
+    font-size: 16px;
+    padding: 6px 12px;
+    min-height: 38px;
+    border-radius: 99px;
+  }
+  .spacer { flex: 1; }
+  #micDot { font-size: 15px; color: var(--end); font-family: system-ui, sans-serif; display: none; }
+  body.mic-on #micDot { display: inline; }
+
+  /* ---------- Bühne ---------- */
+  #stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2.5vw;
+    min-height: 0;
+    padding: 1vh 3vw 1vh 72px;
+    position: relative;
+  }
+  #owlBox {
+    position: relative;
+    flex: 0 0 auto;
+    width: min(22vw, 40vh);
+    cursor: pointer;
+    align-self: center;
+  }
+  #owl { width: 100%; height: auto; display: block; overflow: visible; }
+  #bubble {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    transform: translate(-50%, -6px);
+    background: var(--panel);
+    border: 2px solid var(--text);
+    border-radius: 18px;
+    padding: 6px 14px;
+    font-size: clamp(14px, 2.4vh, 26px);
+    white-space: nowrap;
+    box-shadow: 3px 3px 0 rgba(0,0,0,.12);
+    transition: opacity .3s;
+  }
+  #bubble:empty { opacity: 0; }
+  #bubble::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 100%;
+    border: 9px solid transparent;
+    border-top-color: var(--text);
+    transform: translateX(-50%);
+  }
+
+  #views {
+    flex: 1 1 auto;
+    align-self: stretch;
+    min-width: 0;
+    container-type: size;
+    position: relative;
+  }
+  .view {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .view.active { display: flex; }
+
+  .digits {
+    font-family: var(--digits);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    transition: color .5s;
+  }
+  #time { font-size: min(30cqw, 54cqh); }
+  .status {
+    font-size: clamp(16px, 5cqh, 42px);
+    color: var(--muted);
+    min-height: 1.3em;
+    margin-top: 1cqh;
+    text-align: center;
+  }
+  .bar {
+    width: min(96%, 1400px);
+    height: clamp(10px, 2.6cqh, 22px);
+    background: var(--track);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 2cqh;
+    border: 2px solid var(--btn-line);
+  }
+  .fill {
+    height: 100%;
+    width: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width .25s linear, background-color .5s;
+  }
+
+  body.t-warn #time { color: var(--warn); }
+  body.t-warn #tFill { background: var(--warn); }
+  body.t-done #time { color: var(--end); animation: pulse 1.6s ease-in-out infinite; }
+  body.t-done #tFill { background: var(--end); }
+  body.t-done #tStatus { color: var(--end); }
+  @keyframes pulse { 50% { opacity: .45; } }
+
+  /* Lautstärke-Ampel (Timer) */
+  .meterRow {
+    display: none;
+    width: min(96%, 1400px);
+    margin-top: 3cqh;
+    align-items: center;
+    gap: 2cqw;
+  }
+  body.ampel-on #tMeterRow { display: flex; }
+  body.ampel-on #time { font-size: min(30cqw, 46cqh); }
+  .meter {
+    position: relative;
+    flex: 1;
+    height: clamp(20px, 6cqh, 52px);
+    background: var(--track);
+    border-radius: 14px;
+    overflow: hidden;
+    border: 2px solid var(--btn-line);
+  }
+  .level {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0%;
+    background: var(--ok);
+    transition: background-color .3s;
+  }
+  .limit {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 4px;
+    margin-left: -2px;
+    background: var(--text);
+  }
+  .meterLabel {
+    font-size: clamp(16px, 5cqh, 40px);
+    min-width: 6em;
+    text-align: right;
+    color: var(--muted);
+  }
+  body.a-near #tLevel { background: var(--warn); }
+  body.a-over #tLevel { background: var(--end); }
+  body.a-alarm #tMeterLabel { color: var(--end); animation: pulse 1s ease-in-out infinite; }
+
+  /* ---------- Stecknadelstille ---------- */
+  #viewPin { flex-direction: row; gap: 4cqw; }
+  #pinInfo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+  }
+  #pinTitle { font-size: clamp(18px, 6cqh, 48px); margin-bottom: 1cqh; }
+  #pinTime { font-size: min(24cqw, 40cqh); }
+  #pinGoalTxt { font-size: clamp(16px, 4.5cqh, 36px); color: var(--muted); margin-top: .5cqh; }
+  #pinChip {
+    margin-top: 2.5cqh;
+    font-size: clamp(18px, 5.5cqh, 46px);
+    padding: .25em .9em;
+    border-radius: 99px;
+    border: 3px solid currentColor;
+    color: var(--muted);
+    transition: color .3s, background-color .3s;
+  }
+  #pinMeterRow { display: flex; width: min(96%, 1100px); }
+  body.p-quiet #pinTime, body.p-quiet #pinChip { color: var(--ok); }
+  body.p-loud  #pinTime, body.p-loud  #pinChip { color: var(--end); }
+  body.p-loud #pinChip { animation: pulse 1s ease-in-out infinite; }
+  body.p-paused #pinTime { color: var(--muted); }
+  body.p-loud #pinLevel { background: var(--end); }
+  body.p-near #pinLevel { background: var(--warn); }
+
+  #pinScene {
+    flex: 0 0 auto;
+    height: 96%;
+    aspect-ratio: 1 / 4;
+    max-width: 16cqw;
+  }
+  #pinScene svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  #pinGroup { transition: transform .6s ease-in-out; }
+  #pinBurst { opacity: 0; transition: opacity .4s; }
+  body.p-done #pinBurst { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
+
+  /* ---------- Eule ---------- */
+  #owl .lid { transform-box: fill-box; transform-origin: 50% 0%; transform: scaleY(0); transition: transform .25s; }
+  #owl .closed, #owl .happy, #owl .zzz, #owl .sweat { opacity: 0; transition: opacity .3s; }
+  #owl .wing { transition: transform .5s cubic-bezier(.3,1.4,.5,1); }
+  #owl .wingL { transform-box: view-box; transform-origin: 34px 100px; }
+  #owl .wingR { transform-box: view-box; transform-origin: 166px 100px; }
+  #owl .whole { transform-box: view-box; transform-origin: 100px 220px; }
+
+  #owl.sleep .lid { transform: scaleY(1); }
+  #owl.sleep .closed, #owl.sleep .zzz { opacity: 1; }
+  #owl.sleep .whole { animation: breathe 3.4s ease-in-out infinite; }
+  #owl.sleep .zzz { animation: float 3.4s ease-in-out infinite; }
+
+  #owl.awake .lid { animation: blink 5s infinite; }
+
+  #owl.warn .lid { animation: blink 2.2s infinite; }
+  #owl.warn .sweat { opacity: 1; animation: drip 1.6s ease-in infinite; }
+
+  #owl.loud .lid { transform: scaleY(.55); }
+  #owl.loud .wingL { transform: rotate(-150deg); }
+  #owl.loud .wingR { transform: rotate(150deg); }
+  #owl.loud .whole { animation: shake .35s linear infinite; }
+
+  #owl.shush .lid { transform: scaleY(.45); }
+  #owl.shush .wingR { transform: rotate(58deg); }
+
+  #owl.cheer .eyes, #owl.cheer .lids { opacity: 0; }
+  #owl.cheer .happy { opacity: 1; }
+  #owl.cheer .wingL { transform: rotate(130deg); }
+  #owl.cheer .wingR { transform: rotate(-130deg); }
+  #owl.cheer .whole { animation: hop .7s ease-in-out infinite; }
+
+  @keyframes blink { 0%, 93%, 100% { transform: scaleY(0); } 96% { transform: scaleY(1); } }
+  @keyframes breathe { 50% { transform: scale(1.025, .985); } }
+  @keyframes float { 50% { transform: translateY(-6px); } }
+  @keyframes drip { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(18px); opacity: 0; } }
+  @keyframes shake { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+  @keyframes hop { 50% { transform: translateY(-14px); } }
+
+  /* ---------- Bedienleiste ---------- */
+  #controls {
+    background: var(--panel);
+    border-top: 2px dashed var(--panel-line);
+    padding: 12px 14px 14px;
+    transition: opacity .4s;
+  }
+  .ctl { display: none; flex-wrap: wrap; gap: 10px 22px; justify-content: center; align-items: center; }
+  .ctl.active { display: flex; }
+  .group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+  .label { color: var(--muted); font-size: 16px; }
+
+  button, .btnlike {
+    font-family: var(--hand);
+    font-size: 19px;
+    color: var(--text);
+    background: var(--btn);
+    border: 2px solid var(--btn-line);
+    border-radius: 14px;
+    padding: 9px 16px;
+    min-width: 52px;
+    min-height: 50px;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 3px 0 var(--btn-line);
+    transition: transform .08s, background-color .2s;
+  }
+  button:hover { background: var(--btn-hover); }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--btn-line); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); min-width: 140px; font-weight: 700; }
+  button.go { background: var(--ok); color: #fff; border-color: var(--ok); font-weight: 700; }
+  body.tafel button.go { color: #10231a; }
+  button.on { box-shadow: inset 0 0 0 3px var(--accent), 0 3px 0 var(--btn-line); }
+  button.quick { font-family: var(--digits); font-weight: 700; font-size: 20px; }
+
+  input[type=number], input[type=text], select {
+    font-family: var(--digits);
+    font-size: 19px;
+    padding: 10px 8px;
+    border-radius: 12px;
+    border: 2px solid var(--btn-line);
+    background: var(--bg);
+    color: var(--text);
+  }
+  input[type=number] { width: 72px; text-align: center; }
+  input[type=range] { width: 170px; accent-color: var(--accent); height: 32px; }
+  .sep { font-size: 22px; font-weight: 700; color: var(--muted); }
+  .ampelOnly { display: none; }
+  body.ampel-on .ampelOnly { display: flex; }
+
+  /* ---------- Dialoge ---------- */
+  dialog {
+    border: 3px solid var(--text);
+    border-radius: 20px;
+    background: var(--bg);
+    color: var(--text);
+    padding: 22px 26px;
+    max-width: min(640px, 94vw);
+    max-height: 90vh;
+    font-family: var(--hand);
+    box-shadow: 6px 6px 0 rgba(0,0,0,.18);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h2 { margin: 0 0 12px; font-size: 26px; }
+  dialog p, dialog li { font-size: 17px; line-height: 1.45; font-family: system-ui, -apple-system, sans-serif; }
+  .row { display: flex; align-items: center; gap: 12px; margin: 12px 0; flex-wrap: wrap; }
+  .row > label { min-width: 190px; font-size: 18px; }
+  .dlgBtns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+  kbd { font-family: var(--digits); border: 1px solid var(--btn-line); border-radius: 6px; padding: 1px 6px; background: var(--btn); }
+
+  #reward {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,.35);
+    z-index: 20;
+  }
+  body.show-reward #reward { display: flex; }
+  #rewardCard {
+    background: var(--bg);
+    border: 4px solid var(--text);
+    border-radius: 28px;
+    padding: 4vh 5vw;
+    text-align: center;
+    box-shadow: 8px 8px 0 rgba(0,0,0,.2);
+    max-width: 90vw;
+    animation: pop .5s cubic-bezier(.3,1.6,.5,1);
+  }
+  #rewardCard h2 { font-size: clamp(32px, 8vh, 90px); margin: 0; }
+  #rewardCard p { font-size: clamp(18px, 3.6vh, 40px); margin: 1.5vh 0; }
+  #rewardText { font-size: clamp(26px, 7vh, 80px); font-weight: 700; color: var(--accent); }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+
+  /* ---------- Fenstergrößen ---------- */
+  body[data-size="m"] #topbar { padding-left: 14px; }
+  body[data-size="m"] #stage { padding-left: 3vw; }
+  body[data-size="m"] button { font-size: 16px; padding: 7px 11px; min-height: 42px; min-width: 42px; }
+  body[data-size="m"] .tab { font-size: 16px; min-height: 40px; }
+  body[data-size="m"] input[type=range] { width: 120px; }
+  body[data-size="m"] .label { font-size: 14px; }
+  body[data-size="m"] .hideM { display: none !important; }
+
+  body[data-size="s"] { background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 20px 20px; }
+  body[data-size="s"] #topbar, body[data-size="s"] #controls { display: none; }
+  body[data-size="s"].reveal #topbar {
+    display: flex; position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    padding: 6px 8px; background: var(--panel); border-bottom: 2px dashed var(--panel-line);
+  }
+  body[data-size="s"].reveal #controls {
+    display: block; position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; padding: 6px 8px;
+  }
+  body[data-size="s"] #themeBtn, body[data-size="s"] #infoBtn, body[data-size="s"] #micDot,
+  body[data-size="s"] #badges { display: none !important; }
+  body[data-size="s"] .ctl > .group:not(.essential) { display: none; }
+  body[data-size="s"] #stage { padding: 6px 8px; gap: 8px; }
+  body[data-size="s"] #owlBox { width: min(30vw, 46vh); }
+  body[data-size="s"] #bubble { display: none; }
+  body[data-size="s"] .status, body[data-size="s"] #pinTitle, body[data-size="s"] .meterLabel,
+  body[data-size="s"] #pinScene, body[data-size="s"] #pinMeterRow, body[data-size="s"] .hideS { display: none; }
+  body[data-size="s"] #time { font-size: min(32cqw, 70cqh); }
+  body[data-size="s"] #pinTime { font-size: min(32cqw, 60cqh); }
+  body[data-size="s"] #pinChip { font-size: clamp(13px, 9cqh, 24px); }
+  body[data-size="s"] button { font-size: 14px; padding: 5px 9px; min-height: 36px; min-width: 36px; }
+  body[data-size="s"] .tab { font-size: 14px; min-height: 34px; }
+  body[data-size="s"] .ctl { gap: 6px 10px; }
+
+  body.idle #topbar, body.idle #controls { opacity: 0; pointer-events: none; }
+  body.idle { cursor: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body data-size="l">
+
+<!-- ================= Kopfleiste ================= -->
+<header id="topbar">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabTimer" aria-selected="true">⏱️ Timer</button>
+    <button class="tab" role="tab" id="tabPin" aria-selected="false">📍 Stecknadelstille</button>
+  </div>
+  <div id="badges"></div>
+  <div class="spacer"></div>
+  <span id="micDot" title="Mikrofon aktiv">● Mikro an</span>
+  <button id="themeBtn" title="Heft oder Tafel">🖍️ Tafel</button>
+  <button id="fsBtn" title="Vollbild (Taste F)">⛶ <span class="hideM">Vollbild</span></button>
+  <button id="infoBtn" title="Hilfe und Datenschutz">ℹ️</button>
+</header>
+
+<!-- ================= Bühne ================= -->
+<main id="stage">
+  <div id="owlBox" title="Eule antippen: Start / Pause">
+    <div id="bubble"></div>
+    <svg id="owl" class="sleep" viewBox="0 0 200 235" aria-label="Eule">
+      <g class="whole">
+        <!-- Ohrbüschel -->
+        <path d="M44 66 L50 14 L84 50 Z" fill="var(--owl-dark)"/>
+        <path d="M156 66 L150 14 L116 50 Z" fill="var(--owl-dark)"/>
+        <!-- Körper -->
+        <ellipse cx="100" cy="132" rx="78" ry="90" fill="var(--owl)"/>
+        <ellipse cx="100" cy="165" rx="50" ry="54" fill="var(--owl-belly)"/>
+        <g fill="none" stroke="var(--owl-dark)" stroke-width="3" stroke-linecap="round" opacity=".55">
+          <path d="M80 150 q6 7 12 0"/><path d="M108 150 q6 7 12 0"/>
+          <path d="M70 170 q6 7 12 0"/><path d="M94 170 q6 7 12 0"/><path d="M118 170 q6 7 12 0"/>
+          <path d="M82 190 q6 7 12 0"/><path d="M106 190 q6 7 12 0"/>
+        </g>
+        <!-- Gesicht -->
+        <circle cx="70" cy="100" r="35" fill="var(--owl-face)"/>
+        <circle cx="130" cy="100" r="35" fill="var(--owl-face)"/>
+        <defs>
+          <clipPath id="eyeL"><circle cx="70" cy="100" r="26"/></clipPath>
+          <clipPath id="eyeR"><circle cx="130" cy="100" r="26"/></clipPath>
+        </defs>
+        <g class="eyes">
+          <circle cx="70" cy="100" r="26" fill="#fff" stroke="var(--owl-dark)" stroke-width="3"/>
+          <circle cx="130" cy="100" r="26" fill="#fff" stroke="var(--owl-dark)" stroke-width="3"/>
+          <g class="pupils">
+            <circle cx="73" cy="102" r="13" fill="#1d2a44"/><circle cx="78" cy="96" r="4.5" fill="#fff"/>
+            <circle cx="127" cy="102" r="13" fill="#1d2a44"/><circle cx="132" cy="96" r="4.5" fill="#fff"/>
+          </g>
+        </g>
+        <g class="lids">
+          <rect class="lid" x="43" y="73" width="54" height="54" fill="var(--owl-face)" clip-path="url(#eyeL)"/>
+          <rect class="lid" x="103" y="73" width="54" height="54" fill="var(--owl-face)" clip-path="url(#eyeR)"/>
+        </g>
+        <g class="closed" fill="none" stroke="var(--owl-dark)" stroke-width="4" stroke-linecap="round">
+          <path d="M50 102 q20 14 40 0"/><path d="M110 102 q20 14 40 0"/>
+        </g>
+        <g class="happy" fill="none" stroke="var(--owl-dark)" stroke-width="5" stroke-linecap="round">
+          <path d="M52 106 q18 -22 36 0"/><path d="M112 106 q18 -22 36 0"/>
+        </g>
+        <!-- Schnabel -->
+        <path d="M90 118 L110 118 L100 136 Z" fill="#f59e0b" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+        <!-- Füße -->
+        <g stroke="#f59e0b" stroke-width="5" stroke-linecap="round">
+          <path d="M80 218 l-7 12 M80 218 l0 13 M80 218 l7 12"/>
+          <path d="M120 218 l-7 12 M120 218 l0 13 M120 218 l7 12"/>
+        </g>
+        <!-- Flügel -->
+        <ellipse class="wing wingL" cx="34" cy="148" rx="17" ry="48" fill="var(--owl-dark)"/>
+        <ellipse class="wing wingR" cx="166" cy="148" rx="17" ry="48" fill="var(--owl-dark)"/>
+        <!-- Extras -->
+        <path class="sweat" d="M170 58 q-9 15 0 20 q9 -5 0 -20 Z" fill="#60a5fa"/>
+      </g>
+      <text class="zzz" x="150" y="30" font-family="Chalkboard SE, Marker Felt, Comic Sans MS, cursive" font-size="26" fill="var(--muted)">z Z z</text>
+    </svg>
+  </div>
+
+  <div id="views">
+    <!-- Timer -->
+    <section class="view active" id="viewTimer">
+      <div id="time" class="digits">05:00</div>
+      <div id="tStatus" class="status">Bereit</div>
+      <div class="bar"><div class="fill" id="tFill"></div></div>
+      <div class="meterRow" id="tMeterRow">
+        <span class="hideS" style="font-size:clamp(18px,5cqh,40px)">🎤</span>
+        <div class="meter"><div class="level" id="tLevel"></div><div class="limit" id="tLimit"></div></div>
+        <span class="meterLabel" id="tMeterLabel">–</span>
+      </div>
+    </section>
+
+    <!-- Stecknadelstille -->
+    <section class="view" id="viewPin">
+      <div id="pinInfo">
+        <div id="pinTitle">📍 Stecknadelstille</div>
+        <div id="pinTime" class="digits">00:00</div>
+        <div id="pinGoalTxt">von 30 Minuten</div>
+        <div class="bar"><div class="fill" id="pFill" style="width:0%"></div></div>
+        <div id="pinChip">Bereit</div>
+        <div class="meterRow" id="pinMeterRow">
+          <div class="meter"><div class="level" id="pinLevel"></div><div class="limit" id="pinLimit"></div></div>
+        </div>
+      </div>
+      <div id="pinScene" aria-hidden="true">
+        <svg viewBox="0 0 100 400">
+          <line x1="50" y1="10" x2="50" y2="350" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 8" opacity=".5"/>
+          <g id="pinGroup">
+            <line x1="50" y1="26" x2="50" y2="102" stroke="#9aa3ad" stroke-width="4" stroke-linecap="round"/>
+            <path d="M48 100 L50 112 L52 100 Z" fill="#9aa3ad"/>
+            <circle cx="50" cy="20" r="13" fill="var(--pin-head)" stroke="#9f1239" stroke-width="2"/>
+            <circle cx="46" cy="16" r="4" fill="#fff" opacity=".7"/>
+          </g>
+          <g id="pinBurst" stroke="var(--warn)" stroke-width="4" stroke-linecap="round">
+            <path d="M50 330 L50 312"/><path d="M30 338 L18 326"/><path d="M70 338 L82 326"/>
+            <path d="M24 352 L8 350"/><path d="M76 352 L92 350"/>
+          </g>
+          <rect x="0" y="352" width="100" height="40" rx="4" fill="var(--floor)"/>
+          <g stroke="var(--floor-line)" stroke-width="2">
+            <line x1="0" y1="365" x2="100" y2="365"/><line x1="0" y1="378" x2="100" y2="378"/>
+            <line x1="30" y1="352" x2="30" y2="365"/><line x1="70" y1="365" x2="70" y2="378"/><line x1="45" y1="378" x2="45" y2="392"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= Bedienleiste ================= -->
+<footer id="controls">
+  <!-- Timer -->
+  <div class="ctl active" id="ctlTimer">
+    <div class="group essential">
+      <span class="label hideM">Minuten:</span>
+      <button class="quick" data-min="1">1</button>
+      <button class="quick" data-min="3">3</button>
+      <button class="quick" data-min="5">5</button>
+      <button class="quick" data-min="10">10</button>
+      <button class="quick" data-min="15">15</button>
+      <button class="quick" data-min="20">20</button>
+    </div>
+    <form class="group hideS" id="customForm" autocomplete="off">
+      <span class="label hideM">Eigene Zeit:</span>
+      <input type="number" id="cMin" min="0" max="99" placeholder="Min" aria-label="Minuten">
+      <span class="sep">:</span>
+      <input type="number" id="cSec" min="0" max="59" placeholder="Sek" aria-label="Sekunden">
+      <button type="submit">Setzen</button>
+    </form>
+    <div class="group essential">
+      <button class="primary" id="tStart">Start</button>
+      <button id="tReset">Zurücksetzen</button>
+    </div>
+    <div class="group">
+      <button id="ampelBtn" title="Lautstärke-Ampel (Taste L)">🎤 Ampel</button>
+      <div class="group ampelOnly">
+        <span class="label">leiser</span>
+        <input type="range" id="tLimitRange" min="5" max="95" value="60" aria-label="Grenze der Ampel">
+        <span class="label">lauter</span>
+      </div>
+      <button id="gongBtn" title="Gong am Ende ein/aus">🔔 <span class="hideM">Gong an</span></button>
+    </div>
+  </div>
+
+  <!-- Stecknadelstille -->
+  <div class="ctl" id="ctlPin">
+    <div class="group essential">
+      <button class="go" id="pStart">📍 Stecknadelstille beginnt</button>
+      <button id="pMinus" title="1 Minute abziehen">−1 Min</button>
+      <button id="pPlus" title="1 Minute dazugeben">+1 Min</button>
+    </div>
+    <div class="group">
+      <span class="label">Grenze:</span>
+      <span class="label hideM">leiser</span>
+      <input type="range" id="pLimitRange" min="3" max="95" value="35" aria-label="Grenze der Stecknadelstille">
+      <span class="label hideM">lauter</span>
+      <button id="pCalib" title="5 Sekunden lang die Ruhe im Raum messen und die Grenze daran anpassen">🎯 Stille messen</button>
+    </div>
+    <div class="group">
+      <button id="pSettingsBtn">⚙️ Ziel &amp; Belohnung</button>
+    </div>
+  </div>
+</footer>
+
+<!-- ================= Belohnung ================= -->
+<div id="reward">
+  <div id="rewardCard">
+    <h2>🎉 Geschafft! 🎉</h2>
+    <p id="rewardSub">Ihr habt 30 Minuten Stecknadelstille gesammelt!</p>
+    <div id="rewardText">🍦 Eis</div>
+    <div class="dlgBtns" style="justify-content:center">
+      <button id="rewardClose">Schließen</button>
+      <button class="primary" id="rewardNew">Neue Runde starten</button>
+    </div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<!-- ================= Einstellungen Stecknadelstille ================= -->
+<dialog id="pinDlg">
+  <form method="dialog" id="pinForm">
+    <h2>⚙️ Stecknadelstille</h2>
+    <div class="row"><label for="sGoal">Ziel (Minuten)</label>
+      <input type="number" id="sGoal" min="1" max="600" value="30"></div>
+    <div class="row"><label for="sReward">Belohnung</label>
+      <input type="text" id="sReward" maxlength="60" value="🍦 Eis" style="flex:1;min-width:200px"></div>
+    <div class="row"><label for="sMode">Wenn es zu laut ist …</label>
+      <select id="sMode">
+        <option value="stop">… bleibt die Zeit stehen</option>
+        <option value="down">… läuft die Zeit rückwärts</option>
+      </select></div>
+    <div class="row"><label for="sTol">Zu laut zählt erst nach</label>
+      <select id="sTol">
+        <option value="1">1 Sekunde</option>
+        <option value="2">2 Sekunden</option>
+        <option value="3">3 Sekunden</option>
+        <option value="5">5 Sekunden</option>
+      </select></div>
+    <div class="row"><label>Gesammelte Zeit</label>
+      <span id="sCollected" style="font-family:var(--digits)">00:00</span>
+      <button type="button" id="sResetAcc">Auf 0 setzen</button></div>
+    <div class="row"><label>Sicherung</label>
+      <button type="button" id="sExport">💾 Sichern</button>
+      <button type="button" id="sImport">📂 Laden</button>
+      <input type="file" id="sFile" accept="application/json,.json" hidden></div>
+    <div class="dlgBtns">
+      <button value="cancel" type="submit" formnovalidate>Abbrechen</button>
+      <button class="primary" value="ok" type="submit" id="sSave">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ================= Info ================= -->
+<dialog id="infoDlg">
+  <h2>ℹ️ Klassen-Timer</h2>
+  <p><strong>Timer:</strong> Zeit wählen, Start drücken – oder einfach die Eule antippen. In der letzten Minute wird die Anzeige orange, am Ende ertönt ein leiser Gong.</p>
+  <p><strong>Stecknadelstille:</strong> „Stecknadelstille beginnt“ drücken. Solange es leiser als die Grenze ist, sammelt die Stammgruppe Zeit und die Stecknadel sinkt Richtung Boden. Ist das Ziel erreicht, landet sie – und es gibt die Belohnung. „Stille messen“ passt die Grenze an den Raum an.</p>
+  <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
+  <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
+  <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.</p>
+  <p style="color:var(--muted);font-size:14px">Version 2.0</p>
+  <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const body = document.body;
+
+  // =========================================================
+  // Speicherung (nur auf diesem Gerät, nur Zahlen/Einstellungen)
+  // =========================================================
+  const STORE_KEY = "klassentimer.v2";
+  const defaults = {
+    theme: "heft",
+    gong: true,
+    ampelLimit: 60,
+    pin: { collected: 0, goal: 30, reward: "🍦 Eis", mode: "stop", tol: 2, limit: 35, finished: false }
+  };
+  let store = JSON.parse(JSON.stringify(defaults));
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      store = Object.assign(store, s);
+      store.pin = Object.assign({}, defaults.pin, s.pin || {});
+    }
+  } catch (e) {}
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+
+  // =========================================================
+  // Audio: Gong, Pling, Fanfare (alles im Browser erzeugt)
+  // =========================================================
+  let audioCtx = null;
+  function unlockAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) {}
+  }
+  function bell(t0, base, gain, partials, decayBase) {
+    const master = audioCtx.createGain();
+    master.gain.value = gain;
+    master.connect(audioCtx.destination);
+    partials.forEach(([ratio, amp], i) => {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = base * ratio;
+      const decay = decayBase / (1 + i * 0.8);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(amp, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+      osc.connect(g).connect(master);
+      osc.start(t0);
+      osc.stop(t0 + decay + 0.05);
+    });
+  }
+  function gong() {
+    unlockAudio(); if (!audioCtx) return;
+    const t = audioCtx.currentTime + 0.05;
+    const p = [[1, 1], [2.0, 0.45], [2.76, 0.25], [5.4, 0.08]];
+    bell(t, 523.25, 0.22, p, 3.2);
+    bell(t + 0.9, 392.0, 0.20, p, 3.2);
+  }
+  function pling() {
+    unlockAudio(); if (!audioCtx) return;
+    const t = audioCtx.currentTime + 0.03;
+    bell(t, 2093, 0.16, [[1, 1], [2.4, 0.3]], 1.2);
+    bell(t + 0.16, 2637, 0.10, [[1, 1]], 0.9);
+  }
+  function fanfare() {
+    unlockAudio(); if (!audioCtx) return;
+    const t = audioCtx.currentTime + 0.6;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = f;
+      const s = t + i * 0.16, len = i === 3 ? 0.9 : 0.18;
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.exponentialRampToValueAtTime(0.18, s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + len);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start(s); osc.stop(s + len + 0.05);
+    });
+  }
+
+  // =========================================================
+  // Mikrofon (gemeinsam für Ampel und Stecknadelstille)
+  // Es wird nichts aufgezeichnet: nur ein Pegelwert, sofort verworfen.
+  // =========================================================
+  const mic = { stream: null, source: null, analyser: null, buf: null, level: 0, starting: null };
+  async function micStart() {
+    if (mic.stream) return true;
+    if (mic.starting) return mic.starting;
+    mic.starting = (async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Dieser Browser erlaubt hier keinen Mikrofonzugriff.");
+        return false;
+      }
+      try {
+        mic.stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false
+        });
+      } catch (e) {
+        alert("Kein Zugriff auf das Mikrofon. Bitte im Browser bzw. in den Systemeinstellungen erlauben und erneut versuchen.");
+        mic.stream = null;
+        return false;
+      }
+      unlockAudio();
+      if (!audioCtx) { micStop(); return false; }
+      mic.source = audioCtx.createMediaStreamSource(mic.stream);
+      mic.analyser = audioCtx.createAnalyser();
+      mic.analyser.fftSize = 2048;
+      mic.buf = new Float32Array(mic.analyser.fftSize);
+      mic.source.connect(mic.analyser); // nicht an die Lautsprecher
+      mic.level = 0;
+      body.classList.add("mic-on");
+      return true;
+    })();
+    const ok = await mic.starting;
+    mic.starting = null;
+    return ok;
+  }
+  function micStop() {
+    try { if (mic.source) mic.source.disconnect(); } catch (e) {}
+    if (mic.stream) mic.stream.getTracks().forEach(t => t.stop());
+    mic.stream = mic.source = mic.analyser = mic.buf = null;
+    mic.level = 0;
+    body.classList.remove("mic-on");
+  }
+  function micNeeded() { return ampel.on || pin.running || calib.active; }
+  function micRelease() { if (!micNeeded()) micStop(); }
+  function micSample() {
+    if (!mic.analyser) return;
+    mic.analyser.getFloatTimeDomainData(mic.buf);
+    let sum = 0;
+    for (let i = 0; i < mic.buf.length; i++) sum += mic.buf[i] * mic.buf[i];
+    const rms = Math.sqrt(sum / mic.buf.length);
+    const db = 20 * Math.log10(rms + 1e-8);
+    const raw = Math.max(0, Math.min(100, (db + 70) / 60 * 100));
+    mic.level += (raw - mic.level) * (raw > mic.level ? 0.3 : 0.05);
+  }
+
+  // =========================================================
+  // Timer (Countdown)
+  // =========================================================
+  const timer = { total: 5 * 60000, remaining: 5 * 60000, endAt: 0, running: false, finished: false };
+  const quickBtns = document.querySelectorAll("button.quick");
+
+  function fmt(ms, up) {
+    const s = Math.max(0, up ? Math.floor(ms / 1000) : Math.ceil(ms / 1000));
+    const m = Math.floor(s / 60);
+    return String(m).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+  function timerLeft() { return timer.running ? timer.endAt - Date.now() : timer.remaining; }
+
+  function setDuration(ms) {
+    if (!(ms > 0)) return;
+    timer.total = Math.min(ms, (99 * 60 + 59) * 1000);
+    timer.remaining = timer.total;
+    timer.running = false;
+    timer.finished = false;
+    quickBtns.forEach(b => b.classList.toggle("on", Number(b.dataset.min) * 60000 === timer.total));
+    afterChange();
+  }
+  function timerStart() {
+    if (timer.finished) { timer.remaining = timer.total; timer.finished = false; }
+    if (timer.remaining <= 0) return;
+    unlockAudio();
+    timer.endAt = Date.now() + timer.remaining;
+    timer.running = true;
+    say("Los geht's!");
+    afterChange();
+  }
+  function timerPause() {
+    timer.remaining = Math.max(0, timer.endAt - Date.now());
+    timer.running = false;
+    afterChange();
+  }
+  function timerToggle() { timer.running ? timerPause() : timerStart(); }
+  function timerReset() {
+    timer.running = false; timer.finished = false; timer.remaining = timer.total;
+    afterChange();
+  }
+  function timerTick() {
+    if (timer.running && timer.endAt - Date.now() <= 0) {
+      timer.running = false; timer.finished = true; timer.remaining = 0;
+      if (store.gong) gong();
+      say("Die Zeit ist um!");
+      if (view === "timer") confettiBurst(60);
+      afterChange();
+    }
+  }
+
+  // Lautstärke-Ampel im Timer
+  const ampel = { on: false, overSince: 0, alarm: false };
+  async function ampelToggle() {
+    if (ampel.on) { ampel.on = false; micRelease(); }
+    else { if (await micStart()) ampel.on = true; }
+    body.classList.toggle("ampel-on", ampel.on);
+    $("ampelBtn").classList.toggle("on", ampel.on);
+    if (!ampel.on) body.classList.remove("a-near", "a-over", "a-alarm");
+  }
+
+  // =========================================================
+  // Stecknadelstille
+  // =========================================================
+  const pin = { running: false, loud: false, overSince: 0, underSince: 0, last: 0, saveAt: 0 };
+  const calib = { active: false, until: 0, max: 0 };
+
+  async function pinStart() {
+    if (store.pin.finished) { pinNewRound(); return; }
+    unlockAudio();
+    const ok = await micStart();
+    if (!ok) return;
+    pin.running = true;
+    pin.loud = false;
+    pin.overSince = pin.underSince = 0;
+    pin.last = performance.now();
+    say("Psst … Stecknadelstille!");
+    afterChange();
+  }
+  function pinPause() {
+    pin.running = false;
+    pin.loud = false;
+    save();
+    micRelease();
+    say("Pause.");
+    afterChange();
+  }
+  function pinToggle() { pin.running ? pinPause() : pinStart(); }
+  function pinAdjust(deltaMs) {
+    if (store.pin.finished && deltaMs > 0) return;
+    store.pin.collected = Math.max(0, store.pin.collected + deltaMs);
+    store.pin.finished = false;
+    checkGoal();
+    save();
+    afterChange();
+  }
+  function pinNewRound() {
+    store.pin.collected = 0;
+    store.pin.finished = false;
+    body.classList.remove("show-reward");
+    save();
+    say("Neue Runde!");
+    afterChange();
+  }
+  function checkGoal() {
+    const goalMs = store.pin.goal * 60000;
+    if (!store.pin.finished && store.pin.collected >= goalMs) {
+      store.pin.collected = goalMs;
+      store.pin.finished = true;
+      pin.running = false;
+      pin.loud = false;
+      save();
+      micRelease();
+      pling();
+      fanfare();
+      say("Geschafft!");
+      $("rewardSub").textContent = "Ihr habt " + store.pin.goal + " Minuten Stecknadelstille gesammelt!";
+      $("rewardText").textContent = store.pin.reward || "🎉";
+      setTimeout(() => { body.classList.add("show-reward"); confettiBurst(220); }, 650);
+    }
+  }
+  function pinTick(now) {
+    if (!pin.running) return;
+    const dt = Math.min(1000, now - pin.last);
+    pin.last = now;
+    const over = mic.level >= store.pin.limit;
+    if (over) { if (!pin.overSince) pin.overSince = now; pin.underSince = 0; }
+    else { if (!pin.underSince) pin.underSince = now; pin.overSince = 0; }
+    // laut erst nach Toleranz, leise wieder nach 1 Sekunde Ruhe
+    if (!pin.loud && pin.overSince && now - pin.overSince >= store.pin.tol * 1000) { pin.loud = true; say("Zu laut!"); }
+    if (pin.loud && pin.underSince && now - pin.underSince >= 1000) { pin.loud = false; say("Psst … weiter so!"); }
+
+    if (!pin.loud) store.pin.collected += dt;
+    else if (store.pin.mode === "down") store.pin.collected = Math.max(0, store.pin.collected - dt);
+
+    checkGoal();
+    if (now - pin.saveAt > 3000) { save(); pin.saveAt = now; }
+  }
+
+  // Stille messen: 5 Sekunden zuhören, Grenze knapp über den lautesten Wert legen
+  async function calibrate() {
+    if (calib.active) return;
+    const ok = await micStart();
+    if (!ok) return;
+    calib.active = true;
+    calib.max = 0;
+    calib.until = performance.now() + 5000;
+    say("Ich höre zu …");
+  }
+  function calibTick(now) {
+    if (!calib.active) return;
+    calib.max = Math.max(calib.max, mic.level);
+    const left = Math.ceil((calib.until - now) / 1000);
+    $("pCalib").textContent = left > 0 ? "🎯 … " + left : "🎯 Stille messen";
+    if (now >= calib.until) {
+      calib.active = false;
+      store.pin.limit = Math.max(3, Math.min(95, Math.round(calib.max + 8)));
+      $("pLimitRange").value = store.pin.limit;
+      save();
+      micRelease();
+      $("pCalib").textContent = "🎯 Stille messen";
+      say("Grenze eingestellt!");
+    }
+  }
+
+  // =========================================================
+  // Eule
+  // =========================================================
+  const owl = $("owl");
+  let owlState = "";
+  let sayTimer = null;
+  function say(text, ms) {
+    $("bubble").textContent = text;
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => { $("bubble").textContent = ""; }, ms || 3500);
+  }
+  function setOwl(state) {
+    if (state === owlState) return;
+    owlState = state;
+    owl.setAttribute("class", state);
+  }
+  function updateOwl() {
+    if (view === "timer") {
+      const left = timerLeft();
+      if (timer.finished) setOwl("cheer");
+      else if (ampel.on && ampel.alarm) setOwl("loud");
+      else if (timer.running && left <= 60000 && timer.total > 60000) setOwl("warn");
+      else if (timer.running) setOwl("awake");
+      else setOwl("sleep");
+    } else {
+      if (store.pin.finished) setOwl("cheer");
+      else if (pin.running && pin.loud) setOwl("loud");
+      else if (pin.running) setOwl("shush");
+      else setOwl("sleep");
+    }
+  }
+
+  // =========================================================
+  // Darstellung
+  // =========================================================
+  let view = "timer";
+  const pinTravel = 238; // Weg der Nadel bis zum Boden (SVG-Einheiten)
+
+  function render() {
+    // Timer
+    const left = timerLeft();
+    const tText = fmt(left);
+    if ($("time").textContent !== tText) $("time").textContent = tText;
+    $("tFill").style.width = (timer.total ? Math.max(0, left) / timer.total * 100 : 0).toFixed(2) + "%";
+    const tWarn = !timer.finished && timer.running && left <= 60000 && left > 0 && timer.total > 60000;
+    body.classList.toggle("t-warn", tWarn || (!timer.running && !timer.finished && left <= 60000 && left < timer.total && timer.total > 60000));
+    body.classList.toggle("t-done", timer.finished);
+    let st;
+    if (timer.finished) st = "Die Zeit ist um!";
+    else if (timer.running && tWarn) st = "Letzte Minute";
+    else if (timer.running) st = "Läuft";
+    else if (timer.remaining < timer.total) st = "Pausiert";
+    else st = "Bereit";
+    if ($("tStatus").textContent !== st) $("tStatus").textContent = st;
+    $("tStart").textContent = timer.running ? "Pause" : (timer.remaining < timer.total && !timer.finished ? "Weiter" : "Start");
+
+    // Ampel
+    if (ampel.on) {
+      const lim = store.ampelLimit;
+      $("tLevel").style.width = mic.level.toFixed(1) + "%";
+      const over = mic.level >= lim, near = !over && mic.level >= lim * 0.8;
+      const now = performance.now();
+      if (over) { if (!ampel.overSince) ampel.overSince = now; } else ampel.overSince = 0;
+      const alarm = over && now - ampel.overSince > 1500;
+      if (alarm && !ampel.alarm && view === "timer") say("Zu laut!");
+      ampel.alarm = alarm;
+      body.classList.toggle("a-near", near);
+      body.classList.toggle("a-over", over);
+      body.classList.toggle("a-alarm", alarm);
+      const txt = alarm ? "Zu laut!" : over ? "Laut" : near ? "Grenzwertig" : "Okay";
+      if ($("tMeterLabel").textContent !== txt) $("tMeterLabel").textContent = txt;
+    } else ampel.alarm = false;
+
+    // Stecknadelstille
+    const goalMs = store.pin.goal * 60000;
+    const frac = Math.min(1, store.pin.collected / goalMs);
+    const pText = fmt(store.pin.collected, true);
+    if ($("pinTime").textContent !== pText) $("pinTime").textContent = pText;
+    $("pinGoalTxt").textContent = "von " + store.pin.goal + " Minuten · " + Math.floor(frac * 100) + " %";
+    $("pFill").style.width = (frac * 100).toFixed(2) + "%";
+    $("pFill").style.background = "var(--ok)";
+    $("pinGroup").setAttribute("transform", "translate(0 " + (frac * pinTravel).toFixed(1) + ")");
+    $("pinLevel").style.width = (mic.stream ? mic.level : 0).toFixed(1) + "%";
+
+    const quiet = pin.running && !pin.loud;
+    const loud = pin.running && pin.loud;
+    const near = pin.running && !pin.loud && mic.level >= store.pin.limit * 0.8;
+    body.classList.toggle("p-quiet", quiet);
+    body.classList.toggle("p-loud", loud);
+    body.classList.toggle("p-near", near);
+    body.classList.toggle("p-paused", !pin.running && !store.pin.finished);
+    body.classList.toggle("p-done", store.pin.finished);
+    let chip;
+    if (store.pin.finished) chip = "🎉 Ziel erreicht!";
+    else if (loud) chip = store.pin.mode === "down" ? "🙉 Zu laut – Zeit läuft rückwärts" : "🙉 Zu laut – Zeit steht";
+    else if (quiet) chip = "🤫 Still – Zeit wird gesammelt";
+    else if (store.pin.collected > 0) chip = "⏸ Pausiert";
+    else chip = "Bereit";
+    if ($("pinChip").textContent !== chip) $("pinChip").textContent = chip;
+    $("pStart").textContent = store.pin.finished ? "🔄 Neue Runde" : (pin.running ? "⏸ Pause" : "📍 Stecknadelstille beginnt");
+    $("pStart").classList.toggle("go", !pin.running);
+
+    // Kleine Anzeigen für den jeweils anderen Modus
+    let badges = "";
+    if (view !== "timer" && (timer.running || timer.finished)) badges += '<button class="badge" data-go="timer">⏱️ ' + tText + "</button>";
+    if (view !== "pin" && (pin.running || store.pin.finished)) badges += '<button class="badge" data-go="pin">📍 ' + pText + "</button>";
+    if ($("badges").dataset.html !== badges) { $("badges").innerHTML = badges; $("badges").dataset.html = badges; }
+
+    document.title = (view === "timer" ? (timer.running ? "▶ " : "") + tText : "📍 " + pText) + " – Klassen-Timer";
+    updateOwl();
+  }
+
+  function afterChange() {
+    updateWakeLock();
+    scheduleIdle();
+    if (!pin.running && !ampel.on && !calib.active) micRelease();
+    render();
+  }
+
+  // Hauptschleife
+  function loop() {
+    const now = performance.now();
+    micSample();
+    timerTick();
+    pinTick(now);
+    calibTick(now);
+    render();
+  }
+  setInterval(loop, 100);
+
+  // =========================================================
+  // Ansichten umschalten
+  // =========================================================
+  function showView(v) {
+    view = v;
+    $("viewTimer").classList.toggle("active", v === "timer");
+    $("viewPin").classList.toggle("active", v === "pin");
+    $("ctlTimer").classList.toggle("active", v === "timer");
+    $("ctlPin").classList.toggle("active", v === "pin");
+    $("tabTimer").setAttribute("aria-selected", v === "timer");
+    $("tabPin").setAttribute("aria-selected", v === "pin");
+    owlState = "";
+    render();
+  }
+  $("tabTimer").addEventListener("click", () => showView("timer"));
+  $("tabPin").addEventListener("click", () => showView("pin"));
+  $("badges").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]");
+    if (b) showView(b.dataset.go);
+  });
+
+  // =========================================================
+  // Fenstergröße: groß / mittel / klein
+  // =========================================================
+  function applySize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const size = (w < 560 || h < 380) ? "s" : (w < 1100 || h < 640) ? "m" : "l";
+    if (body.dataset.size !== size) { body.dataset.size = size; body.classList.remove("reveal"); }
+  }
+  window.addEventListener("resize", applySize);
+  applySize();
+  $("stage").addEventListener("click", (e) => {
+    if (body.dataset.size !== "s" || e.target.closest("#owlBox")) return;
+    body.classList.toggle("reveal");
+  });
+
+  // =========================================================
+  // Vollbild, Wachhalten, Ausblenden der Leisten
+  // =========================================================
+  function isFs() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function toggleFs() {
+    const el = document.documentElement;
+    try {
+      if (!isFs()) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } catch (e) {}
+  }
+  if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $("fsBtn").style.display = "none";
+  document.addEventListener("fullscreenchange", scheduleIdle);
+  document.addEventListener("webkitfullscreenchange", scheduleIdle);
+
+  let wakeLock = null;
+  async function updateWakeLock() {
+    const want = timer.running || pin.running;
+    try {
+      if (want && !wakeLock && "wakeLock" in navigator && document.visibilityState === "visible") {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+      } else if (!want && wakeLock) { wakeLock.release(); wakeLock = null; }
+    } catch (e) { wakeLock = null; }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") { updateWakeLock(); if (pin.running) pin.last = performance.now(); }
+    else save();
+  });
+  window.addEventListener("pagehide", save);
+
+  let idleId = null;
+  function scheduleIdle() {
+    clearTimeout(idleId);
+    body.classList.remove("idle");
+    if ((timer.running || pin.running) && isFs()) {
+      idleId = setTimeout(() => { if ((timer.running || pin.running) && isFs()) body.classList.add("idle"); }, 3500);
+    }
+  }
+  ["mousemove", "pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, scheduleIdle, { passive: true }));
+
+  // =========================================================
+  // Bedienelemente
+  // =========================================================
+  quickBtns.forEach(b => b.addEventListener("click", () => setDuration(Number(b.dataset.min) * 60000)));
+  $("customForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const m = Math.max(0, Math.min(99, parseInt($("cMin").value, 10) || 0));
+    const s = Math.max(0, Math.min(59, parseInt($("cSec").value, 10) || 0));
+    if (m * 60 + s > 0) { setDuration((m * 60 + s) * 1000); $("cMin").blur(); $("cSec").blur(); }
+  });
+  $("tStart").addEventListener("click", timerToggle);
+  $("tReset").addEventListener("click", timerReset);
+  $("ampelBtn").addEventListener("click", ampelToggle);
+  $("tLimitRange").value = store.ampelLimit;
+  function updLimits() {
+    $("tLimit").style.left = store.ampelLimit + "%";
+    $("pinLimit").style.left = store.pin.limit + "%";
+  }
+  $("tLimitRange").addEventListener("input", (e) => { store.ampelLimit = Number(e.target.value); updLimits(); save(); });
+  $("pLimitRange").value = store.pin.limit;
+  $("pLimitRange").addEventListener("input", (e) => { store.pin.limit = Number(e.target.value); updLimits(); save(); });
+  updLimits();
+
+  function updGong() {
+    $("gongBtn").innerHTML = (store.gong ? "🔔" : "🔕") + ' <span class="hideM">' + (store.gong ? "Gong an" : "Gong aus") + "</span>";
+  }
+  $("gongBtn").addEventListener("click", () => { store.gong = !store.gong; updGong(); save(); if (store.gong) unlockAudio(); });
+  updGong();
+
+  function applyTheme() {
+    body.classList.toggle("tafel", store.theme === "tafel");
+    $("themeBtn").textContent = store.theme === "tafel" ? "📓 Heft" : "🖍️ Tafel";
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", store.theme === "tafel" ? "#24392f" : "#fdfcf7");
+  }
+  $("themeBtn").addEventListener("click", () => { store.theme = store.theme === "tafel" ? "heft" : "tafel"; applyTheme(); save(); });
+  applyTheme();
+
+  $("fsBtn").addEventListener("click", toggleFs);
+  $("infoBtn").addEventListener("click", () => $("infoDlg").showModal());
+  $("infoClose").addEventListener("click", () => $("infoDlg").close());
+
+  $("pStart").addEventListener("click", pinToggle);
+  $("pMinus").addEventListener("click", () => pinAdjust(-60000));
+  $("pPlus").addEventListener("click", () => pinAdjust(60000));
+  $("pCalib").addEventListener("click", calibrate);
+
+  // Eule antippen = Start/Pause des aktiven Modus
+  $("owlBox").addEventListener("click", () => {
+    unlockAudio();
+    if (view === "timer") timerToggle(); else pinToggle();
+  });
+
+  // Belohnung
+  $("rewardClose").addEventListener("click", () => body.classList.remove("show-reward"));
+  $("rewardNew").addEventListener("click", pinNewRound);
+
+  // Einstellungen Stecknadelstille
+  $("pSettingsBtn").addEventListener("click", () => {
+    $("sGoal").value = store.pin.goal;
+    $("sReward").value = store.pin.reward;
+    $("sMode").value = store.pin.mode;
+    $("sTol").value = String(store.pin.tol);
+    $("sCollected").textContent = fmt(store.pin.collected, true);
+    $("pinDlg").showModal();
+  });
+  $("pinDlg").addEventListener("close", () => {
+    if ($("pinDlg").returnValue !== "ok") return;
+    store.pin.goal = Math.max(1, Math.min(600, parseInt($("sGoal").value, 10) || 30));
+    store.pin.reward = $("sReward").value.trim().slice(0, 60);
+    store.pin.mode = $("sMode").value === "down" ? "down" : "stop";
+    store.pin.tol = Number($("sTol").value) || 2;
+    if (store.pin.collected < store.pin.goal * 60000) store.pin.finished = false;
+    checkGoal();
+    save();
+    render();
+  });
+  $("sResetAcc").addEventListener("click", () => {
+    if (confirm("Gesammelte Stecknadel-Zeit wirklich auf 0 setzen?")) {
+      store.pin.collected = 0; store.pin.finished = false; save();
+      $("sCollected").textContent = "00:00"; render();
+    }
+  });
+  $("sExport").addEventListener("click", () => {
+    const data = JSON.stringify({ app: "klassentimer", version: 2, savedAt: new Date().toISOString(), pin: store.pin }, null, 2);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    a.download = "klassentimer-sicherung.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  $("sImport").addEventListener("click", () => $("sFile").click());
+  $("sFile").addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (d.app !== "klassentimer" || !d.pin) throw new Error();
+      const p = d.pin;
+      store.pin = Object.assign({}, defaults.pin, {
+        collected: Math.max(0, Number(p.collected) || 0),
+        goal: Math.max(1, Math.min(600, Number(p.goal) || 30)),
+        reward: String(p.reward || "").slice(0, 60),
+        mode: p.mode === "down" ? "down" : "stop",
+        tol: [1, 2, 3, 5].includes(Number(p.tol)) ? Number(p.tol) : 2,
+        limit: Math.max(3, Math.min(95, Number(p.limit) || 35)),
+        finished: !!p.finished
+      });
+      save();
+      $("pinDlg").close("cancel");
+      $("pLimitRange").value = store.pin.limit; updLimits();
+      render();
+      alert("Sicherung geladen.");
+    } catch (err) { alert("Diese Datei ist keine gültige Klassen-Timer-Sicherung."); }
+  });
+
+  // Tastatur
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
+    if (e.target.tagName === "SELECT" || document.querySelector("dialog[open]")) return;
+    if (e.code === "Space") { e.preventDefault(); unlockAudio(); view === "timer" ? timerToggle() : pinToggle(); }
+    else if (e.key === "r" || e.key === "R") { if (view === "timer") timerReset(); }
+    else if (e.key === "f" || e.key === "F") toggleFs();
+    else if (e.key === "l" || e.key === "L") ampelToggle();
+    else if (e.key === "1") showView("timer");
+    else if (e.key === "2") showView("pin");
+  });
+
+  // =========================================================
+  // Konfetti
+  // =========================================================
+  const cv = $("confetti"), cx = cv.getContext("2d");
+  let parts = [], confRaf = null;
+  function confettiBurst(n) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+    const colors = ["#2563eb", "#16a34a", "#ea580c", "#e11d48", "#eab308", "#9333ea"];
+    for (let i = 0; i < n; i++) {
+      parts.push({
+        x: Math.random() * cv.width, y: -Math.random() * cv.height * 0.4,
+        vx: (Math.random() - .5) * 4 * devicePixelRatio, vy: (2 + Math.random() * 4) * devicePixelRatio,
+        r: (5 + Math.random() * 7) * devicePixelRatio, a: Math.random() * 6, va: (Math.random() - .5) * .3,
+        c: colors[i % colors.length]
+      });
+    }
+    if (!confRaf) confRaf = requestAnimationFrame(confStep);
+  }
+  function confStep() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    parts.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.04 * devicePixelRatio; p.a += p.va;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c;
+      cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); cx.restore();
+    });
+    parts = parts.filter(p => p.y < cv.height + 40);
+    confRaf = parts.length ? requestAnimationFrame(confStep) : (cx.clearRect(0, 0, cv.width, cv.height), null);
+  }
+
+  // =========================================================
+  // Start
+  // =========================================================
+  setDuration(timer.total);
+  if (store.pin.finished) store.pin.finished = store.pin.collected >= store.pin.goal * 60000;
+  render();
+  say("Hallo! Tipp mich an.", 4000);
+
+  // Offline-Fähigkeit (nur über https bzw. localhost)
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
