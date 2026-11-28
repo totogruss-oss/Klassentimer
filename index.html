@@ -356,7 +356,7 @@
     transition: color .3s, background-color .3s;
   }
   #pinMeterRow { display: flex; width: min(96%, 1100px); }
-  body.p-quiet #pinTime, body.p-quiet #pinChip { color: var(--ok); }
+  body.p-quiet #pinChip { color: var(--ok); }
   body.p-loud  #pinTime, body.p-loud  #pinChip { color: var(--end); }
   body.p-loud #pinChip { animation: pulse 1s ease-in-out infinite; }
   body.p-paused #pinTime { color: var(--muted); }
@@ -371,7 +371,16 @@
   }
   #pinScene svg { width: 100%; height: 100%; display: block; overflow: visible; }
   #pinShake { transform-box: fill-box; transform-origin: 50% 0%; }
-  body.p-quiet #pinShake { animation: sway 4s ease-in-out infinite; }
+  /* Ruhige Ansicht während der Stecknadelstille: wenig Bewegung, wenig Farbe */
+  body.v-pin #owlBox { width: min(14vw, 26vh); transition: width .6s, opacity .6s; }
+  body.p-run #owlBox { width: min(10vw, 18vh); opacity: .8; }
+  body.p-run #pinTitle { visibility: hidden; }
+  body.p-quiet #pinChip { visibility: hidden; }
+  body.p-run #pinMeterRow { opacity: 0; transition: opacity .4s; }
+  body.p-run #pFill { opacity: .55; }
+  body.p-quiet #pinTime { color: var(--text); opacity: .8; }
+  body:not(.p-run) #pinMeterRow { display: none; }
+  body.calib-on #pinMeterRow { display: flex; opacity: 1; }
   body.p-loud #pinShake { animation: shake .22s linear infinite; }
   @keyframes sway { 25% { transform: rotate(1.6deg); } 75% { transform: rotate(-1.6deg); } }
   #pinHang { transition: opacity .4s; }
@@ -516,9 +525,30 @@
     max-width: 90vw;
     animation: pop .5s cubic-bezier(.3,1.6,.5,1);
   }
-  #rewardCard h2 { font-size: clamp(32px, 8vh, 90px); margin: 0; }
+  #rewardCard h2 { font-size: clamp(28px, 6.5vh, 72px); margin: 0; }
+  #rewardCard { padding: 3vh 3.5vw; max-height: 96vh; overflow: auto; }
+  #wheelRow { display: flex; align-items: center; justify-content: center; gap: 3vw; margin-top: 1vh; flex-wrap: wrap; }
+  #wheelBox { position: relative; width: min(58vh, 42vw); aspect-ratio: 1; flex: 0 0 auto; }
+  #wheel { width: 100%; height: 100%; display: block; overflow: visible; }
+  #wheelRot { transform-box: view-box; transform-origin: 200px 200px; }
+  #wheelSide { flex: 1 1 260px; max-width: 34vw; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; }
+  #wheelHint { font-size: clamp(16px, 2.8vh, 28px); color: var(--muted); margin: 0; }
+  #spinBtn { font-size: clamp(20px, 3.4vh, 34px); padding: .4em 1.2em; }
+  #rewardBtns, #afterBtns { display: none; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  #rewardCard.result #rewardBtns { display: flex; }
+  #rewardCard.result #spinBtn, #rewardCard.result #wheelHint, #rewardCard.done #spinBtn, #rewardCard.done #wheelHint { display: none; }
+  #rewardCard.done #rewardBtns { display: none; }
+  #rewardCard.done #afterBtns { display: flex; }
+  #rewardDone { display: none; font-size: clamp(15px, 2.4vh, 24px); color: var(--muted); margin: 0; }
+  #rewardCard.done #rewardDone { display: block; }
+  #vList { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; }
+  .voucher { display: flex; align-items: center; gap: 12px; border: 2px dashed var(--btn-line); border-radius: 14px; padding: 8px 12px; }
+  .voucher .txt { flex: 1; font-size: 19px; }
+  .voucher small { display: block; font-family: system-ui, sans-serif; font-size: 13px; color: var(--muted); }
+  .count { display: inline-block; min-width: 1.5em; padding: 0 .35em; margin-left: 4px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-family: var(--digits); font-size: .8em; text-align: center; }
+  .count:empty { display: none; }
   #rewardCard p { font-size: clamp(18px, 3.6vh, 40px); margin: 1.5vh 0; }
-  #rewardText { font-size: clamp(26px, 7vh, 80px); font-weight: 700; color: var(--accent); min-height: 1.25em; }
+  #rewardText { font-size: clamp(22px, 5vh, 56px); font-weight: 700; color: var(--accent); min-height: 1.25em; }
   #rewardText.spinning { opacity: .55; }
   #rewardText.landed { animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
   #rewardQ {
@@ -856,6 +886,7 @@
       <button id="pCalib" title="5 Sekunden lang die Ruhe im Raum messen und die Grenze daran anpassen">Stille messen</button>
     </div>
     <div class="group">
+      <button id="vouchersBtn" title="Aufgehobene Gutscheine"><span class="ico">🎟️</span> Gutscheine<span class="count" id="vCount"></span></button>
       <button id="pSettingsBtn"><span class="ico">⚙️</span> Ziel &amp; Belohnung</button>
     </div>
   </div>
@@ -866,11 +897,23 @@
   <div id="rewardCard">
     <h2><span class="ico">🎉</span> Geschafft! <span class="ico">🎉</span></h2>
     <p id="rewardSub">Ihr habt 30 Minuten Stecknadelstille gesammelt!</p>
-    <div id="rewardText"></div>
-    <p id="rewardQ"></p>
-    <div class="dlgBtns" style="justify-content:center">
-      <button id="rewardClose">Schließen</button>
-      <button class="primary" id="rewardNew">Neue Runde starten</button>
+    <div id="wheelRow">
+      <div id="wheelBox"><svg id="wheel" viewBox="0 0 400 400" aria-label="Glücksrad mit allen Gutscheinen"></svg></div>
+      <div id="wheelSide">
+        <p id="wheelHint">Alle Gutscheine sind im Topf.<br>Das Rad entscheidet!</p>
+        <button class="primary" id="spinBtn"><span class="ico">🎡</span> Rad drehen</button>
+        <div id="rewardText"></div>
+        <p id="rewardQ"></p>
+        <div id="rewardBtns">
+          <button class="go" id="redeemNow"><span class="ico">✅</span> Jetzt einlösen</button>
+          <button id="keepLater"><span class="ico">🎟️</span> Für später aufheben</button>
+        </div>
+        <p id="rewardDone"></p>
+        <div id="afterBtns">
+          <button id="rewardClose">Schließen</button>
+          <button class="primary" id="rewardNew">Neue Runde starten</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -884,7 +927,7 @@
       <input type="number" id="sGoal" min="1" max="600" value="30"></div>
     <div class="row"><label for="sReward">Gutscheine<br><small style="font-family:system-ui,sans-serif;font-size:13px;color:var(--muted)">einer pro Zeile</small></label>
       <textarea id="sReward" rows="5" maxlength="600" style="flex:1;min-width:220px"></textarea></div>
-    <p class="hint">Am Ende zieht die Stammgruppe per Zufall einen Gutschein (nie zweimal hintereinander denselben). Kleine Gutscheine, die nichts kosten, nutzen sich am wenigsten ab.</p>
+    <p class="hint">Am Ende dreht die Stammgruppe ein Glücksrad mit allen Gutscheinen. Der Gutschein kann sofort eingelöst oder für später aufgehoben werden. Kleine Gutscheine, die nichts kosten, nutzen sich am wenigsten ab.</p>
     <div class="row"><label for="sBig">Große Gutscheine<br><small style="font-family:system-ui,sans-serif;font-size:13px;color:var(--muted)">einer pro Zeile</small></label>
       <textarea id="sBig" rows="2" maxlength="300" style="flex:1;min-width:220px"></textarea></div>
     <div class="row"><label for="sBigMin">… kommen in die Ziehung ab einem Ziel von</label>
@@ -931,17 +974,24 @@
   <div class="dlgBtns"><button class="primary" id="soundClose">Fertig</button></div>
 </dialog>
 
+<!-- ================= Aufgehobene Gutscheine ================= -->
+<dialog id="vDlg">
+  <h2><span class="ico">🎟️</span> Aufgehobene Gutscheine</h2>
+  <div id="vList"></div>
+  <div class="dlgBtns"><button class="primary" id="vClose">Schließen</button></div>
+</dialog>
+
 <!-- ================= Info ================= -->
 <dialog id="infoDlg">
   <h2><span class="ico">ℹ️</span> Klassen-Timer</h2>
   <p><strong>Timer:</strong> Zeit wählen, Start drücken – oder im Design 5–8 einfach die Eule antippen. In der letzten Minute wird die Anzeige orange, am Ende ertönt der gewählte Ton (Knopf „Ton“: Großer Gong, Schulgong, Sanfter Gong, Klangschale, Signal).</p>
   <p><strong>Ampel:</strong> Zeigt per Mikrofon, wie laut es ist. Grün = alles gut, Gelb = knapp unter der Grenze oder kurz darüber, Rot = länger als eine Sekunde zu laut. Die Grenze stellst du mit dem Regler ein.</p>
-  <p><strong>Stecknadelstille:</strong> „Stecknadelstille beginnt“ drücken. Das Ziel ist in 10 Nadeln aufgeteilt. Solange es leiser als die Grenze ist, sinkt die Nadel langsam – ist ihre Zeit voll, fällt sie mit einem leisen „pling“ auf den Boden. Ist es zu laut, zittert die Nadel und die Zeit steht. Liegen alle 10 Nadeln, zieht die Stammgruppe einen Gutschein aus eurer Liste (große Gutscheine wie Eis erst ab einer längeren Zielzeit, z. B. 30 Minuten), danach erscheint eine kurze Frage zum Nachdenken. Tipp: gezielt in kritischen Phasen einsetzen statt dauerhaft laufen lassen – so nutzt sich der Reiz nicht ab. „Stille messen“ passt die Grenze an den Raum an.</p>
+  <p><strong>Stecknadelstille:</strong> „Stecknadelstille beginnt“ drücken. Das Ziel ist in 10 Nadeln aufgeteilt. Solange es leiser als die Grenze ist, sinkt die Nadel langsam – ist ihre Zeit voll, fällt sie mit einem leisen „pling“ auf den Boden. Ist es zu laut, zittert die Nadel und die Zeit steht. Liegen alle 10 Nadeln, dreht die Stammgruppe ein Glücksrad mit allen Gutscheinen (große Gutscheine wie Eis erst ab einer längeren Zielzeit, z. B. 30 Minuten). Der Gutschein kann sofort eingelöst oder unter „Gutscheine“ für später aufgehoben werden, danach erscheint eine kurze Frage zum Nachdenken. Tipp: gezielt in kritischen Phasen einsetzen statt dauerhaft laufen lassen – so nutzt sich der Reiz nicht ab. „Stille messen“ passt die Grenze an den Raum an.</p>
   <p><strong>Design:</strong> „5–8“ mit Eule und Karopapier, „9–10“ schlicht und modern. Beide gibt es hell und dunkel.</p>
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
   <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
   <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.</p>
-  <p style="color:var(--muted);font-size:14px">Version 2.4</p>
+  <p style="color:var(--muted);font-size:14px">Version 2.5</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -966,7 +1016,8 @@
       reward: "🎲 Spiel in den letzten 10 Minuten\n🎵 Musik in der nächsten Stillarbeit\n🪑 Freie Platzwahl für eine Stunde\n🃏 Aufgaben-Joker: eine Aufgabe weglassen oder wählen\n🔀 Ihr bestimmt Reihenfolge oder Methode der nächsten Stunde\n🌳 Unterricht draußen (wenn es passt)\n🎬 Kurzfilm zum Thema",
       big: "🍦 Eis für alle\n🍬 Süßigkeiten – ich bringe etwas mit",
       bigMin: 30,
-      lastReward: ""
+      lastReward: "",
+      vouchers: []
     }
   };
   let store = JSON.parse(JSON.stringify(defaults));
@@ -1365,7 +1416,7 @@
       fanfare();
       say("Geschafft!");
       $("rewardSub").textContent = "Ihr habt " + store.pin.goal + " Minuten Stecknadelstille gesammelt!";
-      setTimeout(() => { body.classList.add("show-reward"); confettiBurst(220); drawReward(); }, 650);
+      setTimeout(() => { setupWheel(); body.classList.add("show-reward"); confettiBurst(220); }, 650);
     }
   }
   // Gutschein ziehen: bei mehreren Einträgen per Zufall, nie zweimal derselbe hintereinander
@@ -1376,47 +1427,159 @@
     "Wobei war die Ruhe für euch besonders hilfreich?",
     "Was macht ihr nächstes Mal genauso?"
   ];
-  let drawTimer = null;
   const lines = (t) => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
   function bigAllowed() { return store.pin.goal >= (store.pin.bigMin || 30); }
   function rewardList() {
     return lines(store.pin.reward).concat(bigAllowed() ? lines(store.pin.big) : []);
   }
-  function drawReward() {
-    clearTimeout(drawTimer);
-    const list = rewardList();
-    const el = $("rewardText"), q = $("rewardQ");
-    q.classList.remove("show");
-    el.classList.remove("landed");
-    const showQuestion = () => {
-      if (store.pin.reflect === false) return;
-      q.innerHTML = "<b>Kurz nachgedacht:</b> " + REFLECT[Math.floor(Math.random() * REFLECT.length)];
-      q.classList.add("show");
+  const isBig = (t) => lines(store.pin.big).includes(t);
+  const star = (t) => (isBig(t) ? "⭐ " : "") + t;
+
+  // ---------- Glücksrad: alle Gutscheine sichtbar, das Rad entscheidet ----------
+  const WHEEL_COLORS = ["#2563eb", "#16a34a", "#ea580c", "#9333ea", "#0891b2", "#db2777", "#65a30d", "#4f46e5", "#c2410c", "#0d9488"];
+  const WHEEL_COLORS_M = ["#334155", "#475569", "#1e3a8a", "#3f3f46", "#0f766e", "#374151", "#4338ca", "#52525b", "#155e75", "#44403c"];
+  const wheel = { items: [], rot: 0, spinning: false, pick: "", raf: 0, lastSeg: -1 };
+  function setupWheel() {
+    const card = $("rewardCard");
+    card.classList.remove("result", "done");
+    $("rewardText").textContent = "";
+    $("rewardText").classList.remove("landed");
+    $("rewardQ").classList.remove("show");
+    wheel.items = rewardList();
+    if (!wheel.items.length) wheel.items = ["🎉 Applaus für alle!"];
+    wheel.rot = 0; wheel.spinning = false; wheel.pick = "";
+    const n = wheel.items.length, seg = 360 / n, R = 190, C = 200;
+    const modern = store.style === "modern";
+    const pal = modern ? WHEEL_COLORS_M : WHEEL_COLORS;
+    let html = '<g id="wheelRot">';
+    const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+    const fs = n <= 4 ? 17 : n <= 7 ? 15 : n <= 10 ? 13 : 11;
+    const maxChars = n <= 6 ? 24 : n <= 10 ? 22 : 17;
+    const short = (t) => { let x = t.split(/ \(|: | – /)[0]; return x.length > maxChars ? x.slice(0, maxChars - 1) + "…" : x; };
+    wheel.items.forEach((t, i) => {
+      const a0 = i * seg, a1 = (i + 1) * seg;
+      const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R);
+      const fill = isBig(t) ? "#f5b301" : pal[i % pal.length];
+      const path = n === 1
+        ? '<circle cx="200" cy="200" r="' + R + '" fill="' + fill + '"/>'
+        : '<path d="M200 200 L' + x0.toFixed(1) + " " + y0.toFixed(1) + " A" + R + " " + R + " 0 " + (seg > 180 ? 1 : 0) + " 1 " + x1.toFixed(1) + " " + y1.toFixed(1) + ' Z" fill="' + fill + '" stroke="#fff" stroke-width="2"/>';
+      const label = (isBig(t) ? "⭐ " : "") + short(t);
+      const mid = a0 + seg / 2;
+      const esc = label.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      html += path + '<text transform="rotate(' + (mid - 90).toFixed(2) + ' 200 200)" x="' + (C + R - 12) + '" y="' + (C + fs * 0.35) + '" text-anchor="end" font-size="' + fs + '" font-family="system-ui, -apple-system, sans-serif" font-weight="600" fill="' + (isBig(t) ? "#3b2a00" : "#fff") + '">' + esc + "</text>";
+    });
+    html += '<circle cx="200" cy="200" r="26" fill="var(--bg)" stroke="var(--text)" stroke-width="4"/></g>';
+    // Zeiger oben
+    html += '<path d="M200 44 L184 4 L216 4 Z" fill="var(--end)" stroke="var(--text)" stroke-width="3" stroke-linejoin="round"/>';
+    html += '<circle cx="200" cy="200" r="' + (R + 4) + '" fill="none" stroke="var(--text)" stroke-width="5"/>';
+    $("wheel").innerHTML = html;
+    $("wheelRot").style.transition = "none";
+    $("wheelRot").style.transform = "rotate(0deg)";
+    $("spinBtn").disabled = false;
+  }
+  function currentRot() {
+    const m = getComputedStyle($("wheelRot")).transform;
+    if (!m || m === "none") return 0;
+    const v = m.match(/matrix\(([^)]+)\)/);
+    if (!v) return 0;
+    const [a, b] = v[1].split(",").map(Number);
+    return (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+  }
+  function tick() {
+    unlockAudio(); if (!audioCtx) return;
+    const t = audioCtx.currentTime + 0.005, o = audioCtx.createOscillator(), g = audioCtx.createGain(), out = voice(0.12, 0);
+    o.type = "triangle"; o.frequency.value = 2200;
+    env(g, t, 0.6, 0.002, 0.03);
+    o.connect(g).connect(out); o.start(t); o.stop(t + 0.05);
+  }
+  function spinWheel() {
+    if (wheel.spinning) return;
+    unlockAudio();
+    wheel.spinning = true;
+    $("spinBtn").disabled = true;
+    const n = wheel.items.length, seg = 360 / n;
+    const reduce = reducedMotion();
+    const target = wheel.rot + (reduce ? 0 : 360 * 6) + Math.random() * 360;
+    wheel.rot = target;
+    const idx = Math.floor(((360 - (target % 360)) % 360) / seg) % n;
+    wheel.pick = wheel.items[idx];
+    const el = $("wheelRot");
+    const dur = reduce ? 0 : 5.5;
+    el.style.transition = dur ? "transform " + dur + "s cubic-bezier(.12,.68,.1,1)" : "none";
+    el.style.transform = "rotate(" + target + "deg)";
+    wheel.lastSeg = -1;
+    const t0 = performance.now();
+    const follow = () => {
+      const r = currentRot();
+      const s2 = Math.floor(((360 - r) % 360) / seg);
+      if (s2 !== wheel.lastSeg) { if (wheel.lastSeg !== -1 && n > 1) tick(); wheel.lastSeg = s2; }
+      if (performance.now() - t0 < dur * 1000 + 100) wheel.raf = requestAnimationFrame(follow);
+      else wheelStopped();
     };
-    if (list.length === 0) { el.textContent = "🎉"; showQuestion(); return; }
-    let pool = list.length > 1 ? list.filter(x => x !== store.pin.lastReward) : list;
-    if (!pool.length) pool = list;
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    store.pin.lastReward = pick;
+    if (dur) wheel.raf = requestAnimationFrame(follow); else wheelStopped();
+  }
+  function wheelStopped() {
+    wheel.spinning = false;
+    store.pin.lastReward = wheel.pick;
     save();
-    if (list.length === 1 || reducedMotion()) {
-      el.textContent = (lines(store.pin.big).includes(pick) ? "⭐ " : "") + pick; el.classList.add("landed"); showQuestion(); return;
+    const el = $("rewardText");
+    el.textContent = star(wheel.pick);
+    el.classList.add("landed");
+    $("rewardCard").classList.add("result");
+    pling(1);
+    if (store.pin.reflect !== false) {
+      $("rewardQ").innerHTML = "<b>Kurz nachgedacht:</b> " + REFLECT[Math.floor(Math.random() * REFLECT.length)];
+      $("rewardQ").classList.add("show");
     }
-    // kurzes "Glücksrad": Einträge laufen durch und werden langsamer
-    el.classList.add("spinning");
-    let i = Math.floor(Math.random() * list.length), delay = 70;
-    const step = () => {
-      el.textContent = list[i++ % list.length];
-      delay *= 1.13;
-      if (delay < 420) { drawTimer = setTimeout(step, delay); return; }
-      el.textContent = pick;
-      if (lines(store.pin.big).includes(pick)) el.textContent = "⭐ " + pick;
-      el.classList.remove("spinning");
-      el.classList.add("landed");
-      pling(1);
-      showQuestion();
-    };
-    step();
+  }
+  function decide(keep) {
+    if (keep) {
+      store.pin.vouchers = (store.pin.vouchers || []).concat([{ t: wheel.pick, d: new Date().toISOString() }]).slice(-30);
+      $("rewardDone").textContent = "Aufgehoben! Ihr findet den Gutschein unter „Gutscheine“.";
+    } else {
+      $("rewardDone").textContent = "Viel Spaß beim Einlösen!";
+    }
+    save();
+    updVouchers();
+    $("rewardCard").classList.remove("result");
+    $("rewardCard").classList.add("done");
+  }
+
+  // ---------- Aufgehobene Gutscheine ----------
+  function updVouchers() {
+    const n = (store.pin.vouchers || []).length;
+    $("vCount").textContent = n ? String(n) : "";
+  }
+  function renderVouchers() {
+    const list = store.pin.vouchers || [];
+    const box = $("vList");
+    box.innerHTML = "";
+    if (!list.length) {
+      box.innerHTML = '<p>Noch keine Gutscheine aufgehoben. Nach dem Glücksrad könnt ihr einen Gutschein „für später aufheben“.</p>';
+      return;
+    }
+    list.forEach((v, i) => {
+      const row = document.createElement("div");
+      row.className = "voucher";
+      const txt = document.createElement("span");
+      txt.className = "txt";
+      txt.textContent = star(v.t);
+      const sm = document.createElement("small");
+      const d = new Date(v.d);
+      sm.textContent = "gewonnen am " + d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+      txt.appendChild(sm);
+      const btn = document.createElement("button");
+      btn.className = "go";
+      btn.innerHTML = I("✅") + " Einlösen";
+      btn.addEventListener("click", () => {
+        if (!confirm("Gutschein „" + v.t + "“ jetzt einlösen?")) return;
+        store.pin.vouchers.splice(i, 1);
+        save(); updVouchers(); renderVouchers();
+        pling(1); confettiBurst(80);
+      });
+      row.appendChild(txt); row.appendChild(btn);
+      box.appendChild(row);
+    });
   }
 
   function pinTick(now) {
@@ -1686,6 +1849,9 @@
     body.classList.toggle("p-near", near);
     body.classList.toggle("p-paused", !pin.running && !store.pin.finished);
     body.classList.toggle("p-done", store.pin.finished);
+    body.classList.toggle("p-run", pin.running && view === "pin");
+    body.classList.toggle("v-pin", view === "pin");
+    body.classList.toggle("calib-on", calib.active);
     let chip;
     if (store.pin.finished) chip = I("🎉") + " Ziel erreicht!";
     else if (loud) chip = I("🙉") + (store.pin.mode === "down" ? " Zu laut – Zeit läuft rückwärts" : " Zu laut – Zeit steht");
@@ -1901,6 +2067,12 @@
   // Belohnung
   $("rewardClose").addEventListener("click", () => body.classList.remove("show-reward"));
   $("rewardNew").addEventListener("click", pinNewRound);
+  $("spinBtn").addEventListener("click", spinWheel);
+  $("redeemNow").addEventListener("click", () => decide(false));
+  $("keepLater").addEventListener("click", () => decide(true));
+  $("vouchersBtn").addEventListener("click", () => { renderVouchers(); $("vDlg").showModal(); });
+  $("vClose").addEventListener("click", () => $("vDlg").close());
+  updVouchers();
 
   // Einstellungen Stecknadelstille
   $("pSettingsBtn").addEventListener("click", () => {
@@ -1959,6 +2131,7 @@
         reward: String(p.reward || "").slice(0, 600),
         big: String(p.big || "").slice(0, 300),
         bigMin: Math.max(1, Math.min(600, Number(p.bigMin) || 30)),
+        vouchers: Array.isArray(p.vouchers) ? p.vouchers.filter(v => v && typeof v.t === "string").slice(-30).map(v => ({ t: v.t.slice(0, 120), d: String(v.d || "") })) : [],
         reflect: p.reflect !== false,
         mode: p.mode === "down" ? "down" : "stop",
         tol: [1, 2, 3, 5].includes(Number(p.tol)) ? Number(p.tol) : 2,
@@ -1978,6 +2151,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
     if (e.target.tagName === "SELECT" || document.querySelector("dialog[open]")) return;
+    if (body.classList.contains("show-reward")) { if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); if (!$("rewardCard").classList.contains("result") && !$("rewardCard").classList.contains("done")) spinWheel(); } return; }
     if (e.code === "Space") { e.preventDefault(); unlockAudio(); view === "timer" ? timerToggle() : pinToggle(); }
     else if (e.key === "r" || e.key === "R") { if (view === "timer") timerReset(); }
     else if (e.key === "f" || e.key === "F") toggleFs();

@@ -5,8 +5,8 @@ Ein Timer für den Unterricht, mit Eule, Lautstärke-Ampel und **Stecknadelstill
 - **Zwei Designs per Schalter:** „5–8“ (Eule, Karopapier/Tafel) und „9–10“ (schlicht, modern) – jeweils hell und dunkel.
 - **Ton am Ende wählbar:** Großer Gong (Kino-Gong-Stil), Schulgong, Sanfter Gong, Klangschale, Signal oder kein Ton – mit Probehören und Lautstärke. Alle Töne werden im Browser erzeugt, es gibt keine Audiodateien.
 - **Lautstärke-Ampel:** echte Ampel (Grün/Gelb/Rot) neben der Zeit, mit einstellbarer Grenze.
-- **Stecknadelstille:** Das Ziel ist in 10 Nadeln aufgeteilt. Bei Ruhe sinkt die Nadel und fällt mit leisem „pling“ auf den Boden; bei Lärm zittert sie und die Zeit steht.
-- **Gutschein ziehen:** Ist das Ziel erreicht, zieht die Stammgruppe per Zufall einen Gutschein aus einer eigenen Liste (nie zweimal hintereinander derselbe), danach folgt eine kurze Frage zum Nachdenken. Große Gutscheine (z. B. Eis) kommen erst ab einer einstellbaren Zielzeit in die Ziehung (Standard: 30 Minuten).
+- **Stecknadelstille:** Ruhige Anzeige während der Stillephase (kleine Eule, kaum Farbe und Bewegung). Das Ziel ist in 10 Nadeln aufgeteilt. Bei Ruhe sinkt die Nadel und fällt mit leisem „pling“ auf den Boden; bei Lärm zittert sie und die Zeit steht.
+- **Glücksrad:** Ist das Ziel erreicht, dreht die Stammgruppe ein Glücksrad mit allen Gutscheinen aus einer eigenen Liste; danach folgt eine kurze Frage zum Nachdenken. Gutscheine können sofort eingelöst oder unter „Gutscheine“ für später aufgehoben werden. Große Gutscheine (z. B. Eis) kommen erst ab einer einstellbaren Zielzeit in die Ziehung (Standard: 30 Minuten).
 
 - Läuft in jedem aktuellen Browser (Safari, Chrome, Edge, Firefox), auf Mac, iPad und PC.
 - Lässt sich als App installieren:
