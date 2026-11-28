@@ -33,12 +33,13 @@ final class BuddyView: NSView {
     private var downMouse = NSPoint.zero
     private var downOrigin = NSPoint.zero
     private var dragged = false
+    private var tracking: NSTrackingArea?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
-        imageView.frame = bounds
-        imageView.autoresizingMask = [.width, .height]
+        // Rand rundherum, damit Hüpfen und Vergrößern nicht abgeschnitten werden
+        imageView.frame = NSRect(x: 8, y: 4, width: bounds.width - 16, height: bounds.height - 30)
         imageView.imageScaling = .scaleProportionallyUpOrDown
         imageView.wantsLayer = true
         let shadow = NSShadow()
@@ -80,6 +81,51 @@ final class BuddyView: NSView {
     }
 
     override func rightMouseDown(with event: NSEvent) { onRightClick?(event) }
+
+    // MARK: Maus darüber: Eule wird etwas größer und wackelt freundlich
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let t = tracking { removeTrackingArea(t) }
+        let t = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                               owner: self, userInfo: nil)
+        addTrackingArea(t)
+        tracking = t
+    }
+
+    /// Transformation um einen Punkt unten in der Mitte des Bildes (die Füße)
+    private func aroundFeet(_ t: CATransform3D) -> CATransform3D {
+        let cx = imageView.bounds.midX, cy = imageView.bounds.height * 0.08
+        return CATransform3DConcat(CATransform3DConcat(CATransform3DMakeTranslation(-cx, -cy, 0), t),
+                                   CATransform3DMakeTranslation(cx, cy, 0))
+    }
+
+    private func grown(_ angle: CGFloat) -> CATransform3D {
+        aroundFeet(CATransform3DConcat(CATransform3DMakeRotation(angle, 0, 0, 1), CATransform3DMakeScale(1.12, 1.12, 1)))
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        guard let layer = imageView.layer else { return }
+        window?.alphaValue = 1
+        layer.transform = grown(0)
+        let wobble = CAKeyframeAnimation(keyPath: "transform")
+        let angles: [CGFloat] = [0, 0.16, -0.13, 0.09, -0.05, 0, 0]
+        wobble.values = angles.map { NSValue(caTransform3D: grown($0)) }
+        wobble.keyTimes = [0, 0.1, 0.22, 0.34, 0.46, 0.56, 1]
+        wobble.duration = 1.6
+        wobble.repeatCount = .infinity
+        layer.add(wobble, forKey: "wobble")
+    }
+
+    override func mouseExited(with event: NSEvent) { resetPose() }
+
+    /// Zurück in die Ruhehaltung (auch wenn die Maus beim Verschwinden noch darüber war)
+    func resetPose() {
+        guard let layer = imageView.layer else { return }
+        layer.removeAllAnimations()
+        layer.transform = CATransform3DIdentity
+        window?.alphaValue = 0.95
+    }
 
     /// Kleiner Hüpfer, danach geht es weiter.
     func hop(then done: @escaping () -> Void) {
@@ -189,10 +235,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         webView.load(URLRequest(url: remoteURL, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 8))
     }
 
+    func activateApp() {
+        if #available(macOS 14.0, *) {
+            NSApp.activate()
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+
     func showWindow() {
+        activateApp()
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(webView)
-        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Holt den Timer sicher nach vorn: kurz über alle Fenster legen, danach wieder normale Ebene.
+    func bringTimerToFront() {
+        activateApp()
+        window.level = .floating
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+        window.makeFirstResponder(webView)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            guard let self = self else { return }
+            self.window.level = self.alwaysOnTop ? .floating : .normal
+        }
     }
 
     @objc func toggleWindow() {
@@ -265,9 +332,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     // MARK: Schwebende Eule, wenn der Timer verdeckt ist
 
     func buildBuddy() {
-        let size = NSSize(width: 74, height: 87)
+        let size = NSSize(width: 90, height: 117)
+        // Ohne .nonactivatingPanel: Der Klick auf die Eule aktiviert die App – nur so darf
+        // macOS (ab Version 14) den Timer nach vorn holen.
         buddy = BuddyPanel(contentRect: NSRect(origin: .zero, size: size),
-                           styleMask: [.borderless, .nonactivatingPanel],
+                           styleMask: [.borderless],
                            backing: .buffered, defer: false)
         buddy.isOpaque = false
         buddy.backgroundColor = .clear
@@ -342,6 +411,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         guard let buddy = buddy else { return }
         let want = showBuddy && !timerIsVisible()
         if want && !buddy.isVisible {
+            buddyView.resetPose()
             buddy.alphaValue = 0
             buddy.orderFrontRegardless()
             NSAnimationContext.runAnimationGroup { ctx in
@@ -356,8 +426,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     func buddyClicked() {
         buddyView.hop { [weak self] in
             guard let self = self else { return }
-            self.showWindow()
-            self.window.orderFrontRegardless()
+            self.bringTimerToFront()
             self.scheduleBuddyUpdate()
         }
     }
