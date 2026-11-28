@@ -170,17 +170,20 @@
   }
   #owlBox {
     position: relative;
+    z-index: 3;
     flex: 0 0 auto;
-    width: min(22vw, 40vh);
+    width: min(18vw, 34vh);
     cursor: pointer;
-    align-self: center;
+    align-self: flex-end;
+    margin-bottom: 1.5vh;
   }
   #owl { width: 100%; height: auto; display: block; overflow: visible; }
   #bubble {
     position: absolute;
-    left: 50%;
+    left: 0;
     bottom: 100%;
-    transform: translate(-50%, -6px);
+    transform: translateY(-8px);
+    z-index: 4;
     background: var(--panel);
     border: 2px solid var(--text);
     border-radius: 18px;
@@ -194,7 +197,7 @@
   #bubble::after {
     content: "";
     position: absolute;
-    left: 50%; top: 100%;
+    left: 34px; top: 100%;
     border: 9px solid transparent;
     border-top-color: var(--text);
     transform: translateX(-50%);
@@ -530,7 +533,6 @@
   #wheelRow { display: flex; align-items: center; justify-content: center; gap: 3vw; margin-top: 1vh; flex-wrap: wrap; }
   #wheelBox { position: relative; width: min(58vh, 42vw); aspect-ratio: 1; flex: 0 0 auto; }
   #wheel { width: 100%; height: 100%; display: block; overflow: visible; }
-  #wheelRot { transform-box: view-box; transform-origin: 200px 200px; }
   #wheelSide { flex: 1 1 260px; max-width: 34vw; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; }
   #wheelHint { font-size: clamp(16px, 2.8vh, 28px); color: var(--muted); margin: 0; }
   #spinBtn { font-size: clamp(20px, 3.4vh, 34px); padding: .4em 1.2em; }
@@ -991,7 +993,7 @@
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
   <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
   <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.</p>
-  <p style="color:var(--muted);font-size:14px">Version 2.5</p>
+  <p style="color:var(--muted);font-size:14px">Version 2.6</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -1473,17 +1475,9 @@
     html += '<path d="M200 44 L184 4 L216 4 Z" fill="var(--end)" stroke="var(--text)" stroke-width="3" stroke-linejoin="round"/>';
     html += '<circle cx="200" cy="200" r="' + (R + 4) + '" fill="none" stroke="var(--text)" stroke-width="5"/>';
     $("wheel").innerHTML = html;
-    $("wheelRot").style.transition = "none";
-    $("wheelRot").style.transform = "rotate(0deg)";
+    $("wheelRot").setAttribute("transform", "rotate(0 200 200)");
     $("spinBtn").disabled = false;
-  }
-  function currentRot() {
-    const m = getComputedStyle($("wheelRot")).transform;
-    if (!m || m === "none") return 0;
-    const v = m.match(/matrix\(([^)]+)\)/);
-    if (!v) return 0;
-    const [a, b] = v[1].split(",").map(Number);
-    return (Math.atan2(b, a) * 180 / Math.PI + 360) % 360;
+    $("spinBtn").innerHTML = I("🎡") + " Rad drehen";
   }
   function tick() {
     unlockAudio(); if (!audioCtx) return;
@@ -1492,31 +1486,35 @@
     env(g, t, 0.6, 0.002, 0.03);
     o.connect(g).connect(out); o.start(t); o.stop(t + 0.05);
   }
+  // Das Rad dreht immer sichtbar (auch bei "Bewegung reduzieren"), weil die Lehrkraft es bewusst startet
   function spinWheel() {
     if (wheel.spinning) return;
     unlockAudio();
     wheel.spinning = true;
     $("spinBtn").disabled = true;
+    $("spinBtn").innerHTML = I("🎡") + " Das Rad dreht …";
     const n = wheel.items.length, seg = 360 / n;
-    const reduce = reducedMotion();
-    const target = wheel.rot + (reduce ? 0 : 360 * 6) + Math.random() * 360;
-    wheel.rot = target;
-    const idx = Math.floor(((360 - (target % 360)) % 360) / seg) % n;
-    wheel.pick = wheel.items[idx];
+    const from = wheel.rot;
+    const total = 360 * 6 + Math.random() * 360;   // echter Zufall: Endwinkel entscheidet
+    const target = from + total;
+    const dur = 5500;
+    const ease = (u) => 1 - Math.pow(1 - u, 4);   // schnell los, langsam auslaufen
+    const segAt = (r) => Math.floor((((360 - (r % 360)) % 360) / seg)) % n;
+    wheel.lastSeg = segAt(from);
     const el = $("wheelRot");
-    const dur = reduce ? 0 : 5.5;
-    el.style.transition = dur ? "transform " + dur + "s cubic-bezier(.12,.68,.1,1)" : "none";
-    el.style.transform = "rotate(" + target + "deg)";
-    wheel.lastSeg = -1;
     const t0 = performance.now();
-    const follow = () => {
-      const r = currentRot();
-      const s2 = Math.floor(((360 - r) % 360) / seg);
-      if (s2 !== wheel.lastSeg) { if (wheel.lastSeg !== -1 && n > 1) tick(); wheel.lastSeg = s2; }
-      if (performance.now() - t0 < dur * 1000 + 100) wheel.raf = requestAnimationFrame(follow);
-      else wheelStopped();
+    const frame = (now) => {
+      const u = Math.min(1, (now - t0) / dur);
+      const r = from + total * ease(u);
+      el.setAttribute("transform", "rotate(" + r.toFixed(2) + " 200 200)");
+      const sg = segAt(r);
+      if (sg !== wheel.lastSeg) { if (n > 1) tick(); wheel.lastSeg = sg; }
+      if (u < 1) { wheel.raf = requestAnimationFrame(frame); return; }
+      wheel.rot = target;
+      wheel.pick = wheel.items[segAt(target)];
+      wheelStopped();
     };
-    if (dur) wheel.raf = requestAnimationFrame(follow); else wheelStopped();
+    wheel.raf = requestAnimationFrame(frame);
   }
   function wheelStopped() {
     wheel.spinning = false;
@@ -1769,6 +1767,23 @@
     }
     drop.raf = requestAnimationFrame(dropFrame);
   }
+  // Mutmach-Sprüche der Eule (nur Design 5–8): bei etwa 25 %, 50 % und 80 % des Ziels
+  const CHEERS = [
+    [0.25, ["Super leise! Weiter so!", "Pssst … ich höre fast nichts – toll!", "So still – die Nadeln fallen!"]],
+    [0.5, ["Halbzeit! Ihr seid klasse!", "Schon die Hälfte geschafft!", "Halbzeit – das ist richtig stark!"]],
+    [0.8, ["Fast geschafft – durchhalten!", "Nur noch ein kleines Stück!", "Gleich habt ihr es!"]]
+  ];
+  let cheerLast = -1;
+  function cheerOwl(frac) {
+    if (cheerLast < 0) { cheerLast = frac; return; }
+    const prev = cheerLast;
+    cheerLast = frac;
+    if (frac < prev) return;
+    if (store.style === "modern" || !pin.running || pin.loud || view !== "pin") return;
+    for (const [th, texts] of CHEERS) {
+      if (prev < th && frac >= th) { say(texts[Math.floor(Math.random() * texts.length)], 5000); break; }
+    }
+  }
   function renderPinScene(frac) {
     const f = frac * NPINS;
     const chunks = store.pin.finished ? NPINS : Math.min(NPINS, Math.floor(f + 1e-6));
@@ -1839,6 +1854,7 @@
     $("pFill").style.width = (frac * 100).toFixed(2) + "%";
     $("pFill").style.background = "var(--ok)";
     renderPinScene(frac);
+    cheerOwl(frac);
     $("pinLevel").style.width = (mic.stream ? mic.level : 0).toFixed(1) + "%";
 
     const quiet = pin.running && !pin.loud;
