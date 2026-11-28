@@ -23,6 +23,7 @@ cp mac/Info.plist "$APP/Contents/Info.plist"
 cp index.html manifest.webmanifest "$APP/Contents/Resources/web/"
 cp icons/*.png "$APP/Contents/Resources/web/icons/"
 cp mac/statusbar-owl.png "$APP/Contents/Resources/"
+cp mac/owl-buddy.png "$APP/Contents/Resources/"
 
 # App-Symbol
 ICONSET="$OUT/AppIcon.iconset"

@@ -3,15 +3,95 @@
 // (auch über Vollbild-Apps), Eule in der Menüleiste, feste Fensterpositionen.
 // Der Timer selbst ist derselbe wie auf https://totogruss-oss.github.io/Klassentimer/
 // Ohne Internet wird die mitgelieferte Kopie im App-Paket geladen.
+// Ist der Timer verdeckt oder versteckt, schwebt eine kleine Eule am Bildschirmrand:
+// ein Klick darauf holt den Timer zurück.
 
 import AppKit
 import WebKit
+import QuartzCore
 
 let remoteURL = URL(string: "https://totogruss-oss.github.io/Klassentimer/?app=mac")!
 
 final class TimerPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+}
+
+// MARK: Schwebende Eule
+
+final class BuddyPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
+/// Die Eule: Klick holt den Timer, Ziehen verschiebt sie, Rechtsklick zeigt das Menü.
+final class BuddyView: NSView {
+    var onClick: (() -> Void)?
+    var onMoved: ((NSPoint) -> Void)?
+    var onRightClick: ((NSEvent) -> Void)?
+    let imageView = NSImageView()
+    private var downMouse = NSPoint.zero
+    private var downOrigin = NSPoint.zero
+    private var dragged = false
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        wantsLayer = true
+        imageView.frame = bounds
+        imageView.autoresizingMask = [.width, .height]
+        imageView.imageScaling = .scaleProportionallyUpOrDown
+        imageView.wantsLayer = true
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
+        shadow.shadowOffset = NSSize(width: 0, height: -2)
+        shadow.shadowBlurRadius = 5
+        imageView.shadow = shadow
+        addSubview(imageView)
+        toolTip = "Klassen-Timer zeigen (Klick) · verschieben (ziehen) · Menü (Rechtsklick)"
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    // Alle Klicks landen hier, nicht im Bild
+    override func hitTest(_ point: NSPoint) -> NSView? { frame.contains(point) ? self : nil }
+
+    override func mouseDown(with event: NSEvent) {
+        downMouse = NSEvent.mouseLocation
+        downOrigin = window?.frame.origin ?? .zero
+        dragged = false
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let p = NSEvent.mouseLocation
+        let dx = p.x - downMouse.x, dy = p.y - downMouse.y
+        if !dragged && abs(dx) < 4 && abs(dy) < 4 { return }
+        dragged = true
+        window?.setFrameOrigin(NSPoint(x: downOrigin.x + dx, y: downOrigin.y + dy))
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        if dragged {
+            if let o = window?.frame.origin { onMoved?(o) }
+        } else {
+            onClick?()
+        }
+    }
+
+    override func rightMouseDown(with event: NSEvent) { onRightClick?(event) }
+
+    /// Kleiner Hüpfer, danach geht es weiter.
+    func hop(then done: @escaping () -> Void) {
+        if let layer = imageView.layer {
+            let a = CAKeyframeAnimation(keyPath: "transform.translation.y")
+            a.values = [0, 18, 0, 8, 0]
+            a.keyTimes = [0, 0.3, 0.55, 0.78, 1]
+            a.duration = 0.5
+            layer.add(a, forKey: "hop")
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { done() }
+    }
 }
 
 enum Placement: Int {
@@ -28,12 +108,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     var awakeActivity: NSObjectProtocol?
     var frameBeforeBig: NSRect?
     let defaults = UserDefaults.standard
+    var buddy: BuddyPanel!
+    var buddyView: BuddyView!
+    var buddyTimer: Timer?
 
     // MARK: Einstellungen
 
     var alwaysOnTop: Bool {
         get { defaults.object(forKey: "alwaysOnTop") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "alwaysOnTop"); applyWindowBehavior() }
+    }
+    var showBuddy: Bool {
+        get { defaults.object(forKey: "showBuddy") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "showBuddy"); refreshMenus(); updateBuddy() }
     }
     var overFullscreen: Bool {
         get { defaults.object(forKey: "overFullscreen") as? Bool ?? true }
@@ -51,9 +138,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         buildMainMenu()
         buildWindow()
         buildStatusItem()
+        buildBuddy()
         applyActivationPolicy()
         applyWindowBehavior()
         showWindow()
+        scheduleBuddyUpdate()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -173,6 +262,108 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         }
     }
 
+    // MARK: Schwebende Eule, wenn der Timer verdeckt ist
+
+    func buildBuddy() {
+        let size = NSSize(width: 74, height: 87)
+        buddy = BuddyPanel(contentRect: NSRect(origin: .zero, size: size),
+                           styleMask: [.borderless, .nonactivatingPanel],
+                           backing: .buffered, defer: false)
+        buddy.isOpaque = false
+        buddy.backgroundColor = .clear
+        buddy.hasShadow = false
+        buddy.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1)
+        buddy.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        buddy.hidesOnDeactivate = false
+        buddy.canHide = false
+        buddy.isReleasedWhenClosed = false
+        buddy.isFloatingPanel = true
+        buddy.alphaValue = 0.95
+
+        buddyView = BuddyView(frame: NSRect(origin: .zero, size: size))
+        if let img = Bundle.main.image(forResource: "owl-buddy") {
+            buddyView.imageView.image = img
+        } else {
+            buddyView.imageView.image = NSImage(size: size, flipped: false) { rect in
+                ("🦉" as NSString).draw(in: rect, withAttributes: [.font: NSFont.systemFont(ofSize: 58)])
+                return true
+            }
+        }
+        buddyView.onClick = { [weak self] in self?.buddyClicked() }
+        buddyView.onMoved = { [weak self] origin in
+            self?.defaults.set(NSStringFromPoint(origin), forKey: "buddyOrigin")
+        }
+        buddyView.onRightClick = { [weak self] event in
+            guard let self = self else { return }
+            NSMenu.popUpContextMenu(self.buildOwlMenu(), with: event, for: self.buddyView)
+        }
+        buddy.contentView = buddyView
+        buddy.setFrameOrigin(buddyStartOrigin(size))
+
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(scheduleBuddyUpdate),
+                       name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        nc.addObserver(self, selector: #selector(scheduleBuddyUpdate),
+                       name: NSApplication.didResignActiveNotification, object: nil)
+        nc.addObserver(self, selector: #selector(scheduleBuddyUpdate),
+                       name: NSApplication.didBecomeActiveNotification, object: nil)
+        let wc = NSWorkspace.shared.notificationCenter
+        wc.addObserver(self, selector: #selector(scheduleBuddyUpdate),
+                       name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        wc.addObserver(self, selector: #selector(scheduleBuddyUpdate),
+                       name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        // Sicherheitsnetz, falls eine Benachrichtigung ausbleibt
+        buddyTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+            self?.updateBuddy()
+        }
+    }
+
+    /// Gespeicherte Position, sonst rechter Rand im unteren Drittel.
+    func buddyStartOrigin(_ size: NSSize) -> NSPoint {
+        if let saved = defaults.string(forKey: "buddyOrigin") {
+            let p = NSPointFromString(saved)
+            let center = NSPoint(x: p.x + size.width / 2, y: p.y + size.height / 2)
+            if NSScreen.screens.contains(where: { $0.frame.contains(center) }) { return p }
+        }
+        let v = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        return NSPoint(x: v.maxX - size.width - 8, y: v.minY + (v.height * 0.22).rounded())
+    }
+
+    func timerIsVisible() -> Bool {
+        guard window.isVisible, window.isOnActiveSpace else { return false }
+        return window.occlusionState.contains(.visible)
+    }
+
+    @objc func scheduleBuddyUpdate() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.updateBuddy() }
+    }
+
+    func updateBuddy() {
+        guard let buddy = buddy else { return }
+        let want = showBuddy && !timerIsVisible()
+        if want && !buddy.isVisible {
+            buddy.alphaValue = 0
+            buddy.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = 0.35
+                buddy.animator().alphaValue = 0.95
+            }
+        } else if !want && buddy.isVisible {
+            buddy.orderOut(nil)
+        }
+    }
+
+    func buddyClicked() {
+        buddyView.hop { [weak self] in
+            guard let self = self else { return }
+            self.showWindow()
+            self.window.orderFrontRegardless()
+            self.scheduleBuddyUpdate()
+        }
+    }
+
+    @objc func toggleBuddy() { showBuddy.toggle() }
+
     // MARK: Menüleiste (Eule)
 
     func buildStatusItem() {
@@ -234,7 +425,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let fs = NSMenuItem(title: "Auch über Vollbild-Apps (ohne Dock-Symbol)", action: #selector(toggleFullscreenApps), keyEquivalent: "")
         fs.target = self
         fs.state = overFullscreen ? .on : .off
-        return [top, fs]
+        let owl = NSMenuItem(title: "Eule am Rand zeigen, wenn der Timer verdeckt ist", action: #selector(toggleBuddy), keyEquivalent: "")
+        owl.target = self
+        owl.state = showBuddy ? .on : .off
+        return [top, fs, owl]
     }
 
     func buildOwlMenu() -> NSMenu {

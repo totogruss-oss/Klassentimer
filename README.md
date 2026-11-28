@@ -28,6 +28,9 @@ Unter [Releases](../../releases/latest) liegt eine Mac-App (`Klassen-Timer-Mac.z
 - **immer im Vordergrund schweben**, auch über Vollbild-Apps (z. B. Explain Everything),
 - über eine **Eule in der Menüleiste** mit einem Klick gezeigt oder versteckt werden (Rechtsklick: Menü),
 - per Menü oder **⌥⌘1–8** in eine Ecke, eine Bildschirmhälfte oder auf den ganzen Bildschirm springen.
+- **Schwebende Eule:** Ist der Timer verdeckt (z. B. von einer Vollbild-App) oder versteckt, erscheint am Bildschirmrand eine kleine Eule. Ein Klick darauf holt den Timer zurück, Ziehen verschiebt sie, Rechtsklick öffnet das Menü. Abschaltbar im Menü der Eule.
+
+Neue Versionen des Timers selbst lädt die Mac-App beim Start automatisch von GitHub; neu installieren muss man nur, wenn sich die Mac-Hülle ändert.
 
 Installation: ZIP entpacken, `Klassen-Timer.app` in *Programme* ziehen, beim ersten Start unter *Systemeinstellungen → Datenschutz & Sicherheit* „Dennoch öffnen“ bestätigen (die App ist nicht von Apple signiert).
 Die App wird automatisch von GitHub Actions gebaut (`mac/`, `.github/workflows/mac-app.yml`).
