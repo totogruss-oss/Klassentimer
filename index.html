@@ -884,7 +884,12 @@
       <input type="number" id="sGoal" min="1" max="600" value="30"></div>
     <div class="row"><label for="sReward">Gutscheine<br><small style="font-family:system-ui,sans-serif;font-size:13px;color:var(--muted)">einer pro Zeile</small></label>
       <textarea id="sReward" rows="5" maxlength="600" style="flex:1;min-width:220px"></textarea></div>
-    <p class="hint">Steht mehr als ein Gutschein in der Liste, zieht die Stammgruppe am Ende per Zufall einen (nie zweimal hintereinander denselben). Kleine Gutscheine, die nichts kosten, nutzen sich am wenigsten ab.</p>
+    <p class="hint">Am Ende zieht die Stammgruppe per Zufall einen Gutschein (nie zweimal hintereinander denselben). Kleine Gutscheine, die nichts kosten, nutzen sich am wenigsten ab.</p>
+    <div class="row"><label for="sBig">Große Gutscheine<br><small style="font-family:system-ui,sans-serif;font-size:13px;color:var(--muted)">einer pro Zeile</small></label>
+      <textarea id="sBig" rows="2" maxlength="300" style="flex:1;min-width:220px"></textarea></div>
+    <div class="row"><label for="sBigMin">… kommen in die Ziehung ab einem Ziel von</label>
+      <input type="number" id="sBigMin" min="1" max="600" value="30"> <span class="label">Minuten</span></div>
+    <p class="hint">Bei kürzeren Zielen werden nur die normalen Gutscheine gezogen. Ab dieser Zielzeit kommen die großen dazu.</p>
     <div class="row"><label for="sMode">Wenn es zu laut ist …</label>
       <select id="sMode">
         <option value="stop">… bleibt die Zeit stehen</option>
@@ -931,12 +936,12 @@
   <h2><span class="ico">ℹ️</span> Klassen-Timer</h2>
   <p><strong>Timer:</strong> Zeit wählen, Start drücken – oder im Design 5–8 einfach die Eule antippen. In der letzten Minute wird die Anzeige orange, am Ende ertönt der gewählte Ton (Knopf „Ton“: Großer Gong, Schulgong, Sanfter Gong, Klangschale, Signal).</p>
   <p><strong>Ampel:</strong> Zeigt per Mikrofon, wie laut es ist. Grün = alles gut, Gelb = knapp unter der Grenze oder kurz darüber, Rot = länger als eine Sekunde zu laut. Die Grenze stellst du mit dem Regler ein.</p>
-  <p><strong>Stecknadelstille:</strong> „Stecknadelstille beginnt“ drücken. Das Ziel ist in 10 Nadeln aufgeteilt. Solange es leiser als die Grenze ist, sinkt die Nadel langsam – ist ihre Zeit voll, fällt sie mit einem leisen „pling“ auf den Boden. Ist es zu laut, zittert die Nadel und die Zeit steht. Liegen alle 10 Nadeln, zieht die Stammgruppe einen Gutschein aus eurer Liste, danach erscheint eine kurze Frage zum Nachdenken. Tipp: gezielt in kritischen Phasen einsetzen statt dauerhaft laufen lassen – so nutzt sich der Reiz nicht ab. „Stille messen“ passt die Grenze an den Raum an.</p>
+  <p><strong>Stecknadelstille:</strong> „Stecknadelstille beginnt“ drücken. Das Ziel ist in 10 Nadeln aufgeteilt. Solange es leiser als die Grenze ist, sinkt die Nadel langsam – ist ihre Zeit voll, fällt sie mit einem leisen „pling“ auf den Boden. Ist es zu laut, zittert die Nadel und die Zeit steht. Liegen alle 10 Nadeln, zieht die Stammgruppe einen Gutschein aus eurer Liste (große Gutscheine wie Eis erst ab einer längeren Zielzeit, z. B. 30 Minuten), danach erscheint eine kurze Frage zum Nachdenken. Tipp: gezielt in kritischen Phasen einsetzen statt dauerhaft laufen lassen – so nutzt sich der Reiz nicht ab. „Stille messen“ passt die Grenze an den Raum an.</p>
   <p><strong>Design:</strong> „5–8“ mit Eule und Karopapier, „9–10“ schlicht und modern. Beide gibt es hell und dunkel.</p>
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
   <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
   <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.</p>
-  <p style="color:var(--muted);font-size:14px">Version 2.3</p>
+  <p style="color:var(--muted);font-size:14px">Version 2.4</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -958,7 +963,9 @@
     ampelLimit: 60,
     pin: {
       collected: 0, goal: 30, mode: "stop", tol: 2, limit: 35, finished: false, pling: true, reflect: true,
-      reward: "⏰ 5 Minuten früher in die Pause\n📝 Hausaufgaben-Gutschein\n🎲 Spiel in der letzten Viertelstunde\n🎵 Musik in der nächsten Stillarbeit",
+      reward: "🎲 Spiel in den letzten 10 Minuten\n🎵 Musik in der nächsten Stillarbeit\n🪑 Freie Platzwahl für eine Stunde\n🃏 Aufgaben-Joker: eine Aufgabe weglassen oder wählen\n🔀 Ihr bestimmt Reihenfolge oder Methode der nächsten Stunde\n🌳 Unterricht draußen (wenn es passt)\n🎬 Kurzfilm zum Thema",
+      big: "🍦 Eis für alle\n🍬 Süßigkeiten – ich bringe etwas mit",
+      bigMin: 30,
       lastReward: ""
     }
   };
@@ -972,6 +979,9 @@
       // Übernahme aus Version 2.1: dort gab es nur "Gong an/aus"
       if (!("sound" in s) && s.gong === false) store.sound = "off";
       delete store.gong;
+      // Alte Voreinstellungen (2.1: "Eis", 2.3: Liste mit früherer Pause) durch die neue Liste ersetzen
+      const OLD_DEFAULTS = ["🍦 Eis", "⏰ 5 Minuten früher in die Pause\n📝 Hausaufgaben-Gutschein\n🎲 Spiel in der letzten Viertelstunde\n🎵 Musik in der nächsten Stillarbeit"];
+      if (OLD_DEFAULTS.includes(store.pin.reward)) store.pin.reward = defaults.pin.reward;
     }
   } catch (e) {}
   function save() {
@@ -1367,8 +1377,10 @@
     "Was macht ihr nächstes Mal genauso?"
   ];
   let drawTimer = null;
+  const lines = (t) => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
+  function bigAllowed() { return store.pin.goal >= (store.pin.bigMin || 30); }
   function rewardList() {
-    return String(store.pin.reward || "").split("\n").map(x => x.trim()).filter(Boolean);
+    return lines(store.pin.reward).concat(bigAllowed() ? lines(store.pin.big) : []);
   }
   function drawReward() {
     clearTimeout(drawTimer);
@@ -1388,7 +1400,7 @@
     store.pin.lastReward = pick;
     save();
     if (list.length === 1 || reducedMotion()) {
-      el.textContent = pick; el.classList.add("landed"); showQuestion(); return;
+      el.textContent = (lines(store.pin.big).includes(pick) ? "⭐ " : "") + pick; el.classList.add("landed"); showQuestion(); return;
     }
     // kurzes "Glücksrad": Einträge laufen durch und werden langsamer
     el.classList.add("spinning");
@@ -1398,6 +1410,7 @@
       delay *= 1.13;
       if (delay < 420) { drawTimer = setTimeout(step, delay); return; }
       el.textContent = pick;
+      if (lines(store.pin.big).includes(pick)) el.textContent = "⭐ " + pick;
       el.classList.remove("spinning");
       el.classList.add("landed");
       pling(1);
@@ -1893,6 +1906,8 @@
   $("pSettingsBtn").addEventListener("click", () => {
     $("sGoal").value = store.pin.goal;
     $("sReward").value = store.pin.reward;
+    $("sBig").value = store.pin.big || "";
+    $("sBigMin").value = store.pin.bigMin || 30;
     $("sReflect").checked = store.pin.reflect !== false;
     $("sMode").value = store.pin.mode;
     $("sTol").value = String(store.pin.tol);
@@ -1903,7 +1918,9 @@
   $("pinDlg").addEventListener("close", () => {
     if ($("pinDlg").returnValue !== "ok") return;
     store.pin.goal = Math.max(1, Math.min(600, parseInt($("sGoal").value, 10) || 30));
-    store.pin.reward = $("sReward").value.split("\n").map(x => x.trim()).filter(Boolean).join("\n").slice(0, 600);
+    store.pin.reward = lines($("sReward").value).join("\n").slice(0, 600);
+    store.pin.big = lines($("sBig").value).join("\n").slice(0, 300);
+    store.pin.bigMin = Math.max(1, Math.min(600, parseInt($("sBigMin").value, 10) || 30));
     store.pin.reflect = $("sReflect").checked;
     store.pin.mode = $("sMode").value === "down" ? "down" : "stop";
     store.pin.tol = Number($("sTol").value) || 2;
@@ -1940,6 +1957,8 @@
         collected: Math.max(0, Number(p.collected) || 0),
         goal: Math.max(1, Math.min(600, Number(p.goal) || 30)),
         reward: String(p.reward || "").slice(0, 600),
+        big: String(p.big || "").slice(0, 300),
+        bigMin: Math.max(1, Math.min(600, Number(p.bigMin) || 30)),
         reflect: p.reflect !== false,
         mode: p.mode === "down" ? "down" : "stop",
         tol: [1, 2, 3, 5].includes(Number(p.tol)) ? Number(p.tol) : 2,
