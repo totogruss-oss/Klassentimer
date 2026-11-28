@@ -157,6 +157,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     var buddy: BuddyPanel!
     var buddyView: BuddyView!
     var buddyTimer: Timer?
+    var pinnedFront = false
+    var clickMonitor: Any?
+    var lastBuddyState: Bool?
+
+    // MARK: Protokoll (nur lokal: ~/Library/Logs/Klassen-Timer.log, hilft bei der Fehlersuche)
+
+    lazy var logURL: URL = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Logs/Klassen-Timer.log")
+
+    func log(_ msg: String) {
+        let line = ISO8601DateFormatter().string(from: Date()) + "  " + msg + "\n"
+        guard let data = line.data(using: .utf8) else { return }
+        if let h = try? FileHandle(forWritingTo: logURL) {
+            h.seekToEndOfFile()
+            h.write(data)
+            try? h.close()
+        } else {
+            try? data.write(to: logURL)
+        }
+    }
+
+    func startLog() {
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: logURL.path),
+           let size = attrs[.size] as? NSNumber, size.intValue > 200_000 {
+            try? FileManager.default.removeItem(at: logURL)
+        }
+        let info = Bundle.main.infoDictionary
+        let version = (info?["CFBundleShortVersionString"] as? String) ?? "?"
+        log("Start: Klassen-Timer \(version), macOS \(ProcessInfo.processInfo.operatingSystemVersionString), "
+            + "immer vorn: \(alwaysOnTop), über Vollbild: \(overFullscreen), Eule: \(showBuddy)")
+    }
+
+    @objc func showLog() {
+        log("Protokoll geöffnet")
+        NSWorkspace.shared.activateFileViewerSelecting([logURL])
+    }
 
     // MARK: Einstellungen
 
@@ -181,6 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     // MARK: Start
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        startLog()
         buildMainMenu()
         buildWindow()
         buildStatusItem()
@@ -217,7 +254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
         window = TimerPanel(
             contentRect: NSRect(x: 0, y: 0, width: 1100, height: 700),
-            styleMask: [.titled, .closable, .resizable],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
@@ -249,17 +286,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         window.makeFirstResponder(webView)
     }
 
-    /// Holt den Timer sicher nach vorn: kurz über alle Fenster legen, danach wieder normale Ebene.
+    /// Holt den Timer nach vorn: Er wird auf die schwebende Ebene gelegt (wie bei „Immer im Vordergrund“)
+    /// und bleibt dort, bis außerhalb des Klassen-Timers geklickt wird. So klappt es auch, wenn macOS
+    /// der App das Aktivieren verweigert.
     func bringTimerToFront() {
-        activateApp()
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        pinnedFront = true
         window.level = .floating
-        window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+        activateApp()
+        window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(webView)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
-            guard let self = self else { return }
-            self.window.level = self.alwaysOnTop ? .floating : .normal
+        log("Eule geklickt: Timer nach vorn gelegt (App aktiv=\(NSApp.isActive), Timer sichtbar=\(window.isVisible))")
+        if clickMonitor == nil {
+            clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+                self?.releasePinnedFront()
+            }
         }
+        scheduleBuddyUpdate()
+    }
+
+    /// Klick in eine andere App: Timer wieder auf seine normale Ebene.
+    func releasePinnedFront() {
+        guard pinnedFront else { return }
+        pinnedFront = false
+        if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
+        window.level = alwaysOnTop ? .floating : .normal
+        log("Klick in andere App: Timer wieder auf normaler Ebene")
+        scheduleBuddyUpdate()
     }
 
     @objc func toggleWindow() {
@@ -281,7 +335,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     func applyWindowBehavior() {
-        window.level = alwaysOnTop ? .floating : .normal
+        window.level = (alwaysOnTop || pinnedFront) ? .floating : .normal
         if overFullscreen {
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         } else {
@@ -333,10 +387,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     func buildBuddy() {
         let size = NSSize(width: 90, height: 117)
-        // Ohne .nonactivatingPanel: Der Klick auf die Eule aktiviert die App – nur so darf
-        // macOS (ab Version 14) den Timer nach vorn holen.
+        // Nicht aktivierend: Die Eule darf erscheinen, ohne der anderen App den Fokus zu nehmen.
         buddy = BuddyPanel(contentRect: NSRect(origin: .zero, size: size),
-                           styleMask: [.borderless],
+                           styleMask: [.borderless, .nonactivatingPanel],
                            backing: .buffered, defer: false)
         buddy.isOpaque = false
         buddy.backgroundColor = .clear
@@ -409,7 +462,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     func updateBuddy() {
         guard let buddy = buddy else { return }
-        let want = showBuddy && !timerIsVisible()
+        let want = showBuddy && !pinnedFront && !timerIsVisible()
+        if want != lastBuddyState {
+            lastBuddyState = want
+            log("Eule \(want ? "zeigen" : "verstecken"): Timer sichtbar=\(window.isVisible), "
+                + "minimiert=\(window.isMiniaturized), auf diesem Space=\(window.isOnActiveSpace), "
+                + "nicht verdeckt=\(window.occlusionState.contains(.visible)), App aktiv=\(NSApp.isActive), "
+                + "Eulen-Fenster sichtbar=\(buddy.isVisible), Position=\(NSStringFromPoint(buddy.frame.origin))")
+        }
         if want && !buddy.isVisible {
             buddyView.resetPose()
             buddy.alphaValue = 0
@@ -427,7 +487,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         buddyView.hop { [weak self] in
             guard let self = self else { return }
             self.bringTimerToFront()
-            self.scheduleBuddyUpdate()
         }
     }
 
@@ -515,6 +574,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let reload = NSMenuItem(title: "Neu laden", action: #selector(reloadPage), keyEquivalent: "")
         reload.target = self
         menu.addItem(reload)
+        let logItem = NSMenuItem(title: "Protokoll anzeigen (für Fehlersuche)", action: #selector(showLog), keyEquivalent: "")
+        logItem.target = self
+        menu.addItem(logItem)
         menu.addItem(NSMenuItem(title: "Klassen-Timer beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""))
         return menu
     }
@@ -560,6 +622,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         pos.submenu = placementMenu()
         win.addItem(pos)
         win.addItem(.separator())
+        win.addItem(NSMenuItem(title: "Minimieren", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))
         let close = NSMenuItem(title: "Fenster schließen", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         win.addItem(close)
         let reload = NSMenuItem(title: "Neu laden", action: #selector(reloadPage), keyEquivalent: "r")
