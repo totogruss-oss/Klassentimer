@@ -518,7 +518,23 @@
   }
   #rewardCard h2 { font-size: clamp(32px, 8vh, 90px); margin: 0; }
   #rewardCard p { font-size: clamp(18px, 3.6vh, 40px); margin: 1.5vh 0; }
-  #rewardText { font-size: clamp(26px, 7vh, 80px); font-weight: 700; color: var(--accent); }
+  #rewardText { font-size: clamp(26px, 7vh, 80px); font-weight: 700; color: var(--accent); min-height: 1.25em; }
+  #rewardText.spinning { opacity: .55; }
+  #rewardText.landed { animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
+  #rewardQ {
+    display: none; margin: 2.2vh auto 0; max-width: 34em;
+    font-size: clamp(16px, 3vh, 30px); color: var(--muted);
+    border-top: 2px dashed var(--panel-line); padding-top: 1.6vh;
+  }
+  #rewardQ.show { display: block; }
+  #rewardQ b { color: var(--text); }
+  textarea {
+    font-family: system-ui, -apple-system, sans-serif; font-size: 17px; line-height: 1.4;
+    padding: 8px 10px; border-radius: 12px; border: 2px solid var(--btn-line);
+    background: var(--bg); color: var(--text); resize: vertical;
+  }
+  body.modern textarea { border-width: 1px; border-radius: 10px; }
+  .hint { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: var(--muted); margin: -4px 0 8px; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
@@ -850,7 +866,8 @@
   <div id="rewardCard">
     <h2><span class="ico">🎉</span> Geschafft! <span class="ico">🎉</span></h2>
     <p id="rewardSub">Ihr habt 30 Minuten Stecknadelstille gesammelt!</p>
-    <div id="rewardText">🍦 Eis</div>
+    <div id="rewardText"></div>
+    <p id="rewardQ"></p>
     <div class="dlgBtns" style="justify-content:center">
       <button id="rewardClose">Schließen</button>
       <button class="primary" id="rewardNew">Neue Runde starten</button>
@@ -865,13 +882,15 @@
     <h2><span class="ico">⚙️</span> Stecknadelstille</h2>
     <div class="row"><label for="sGoal">Ziel (Minuten)</label>
       <input type="number" id="sGoal" min="1" max="600" value="30"></div>
-    <div class="row"><label for="sReward">Belohnung</label>
-      <input type="text" id="sReward" maxlength="60" value="🍦 Eis" style="flex:1;min-width:200px"></div>
+    <div class="row"><label for="sReward">Gutscheine<br><small style="font-family:system-ui,sans-serif;font-size:13px;color:var(--muted)">einer pro Zeile</small></label>
+      <textarea id="sReward" rows="5" maxlength="600" style="flex:1;min-width:220px"></textarea></div>
+    <p class="hint">Steht mehr als ein Gutschein in der Liste, zieht die Stammgruppe am Ende per Zufall einen (nie zweimal hintereinander denselben). Kleine Gutscheine, die nichts kosten, nutzen sich am wenigsten ab.</p>
     <div class="row"><label for="sMode">Wenn es zu laut ist …</label>
       <select id="sMode">
         <option value="stop">… bleibt die Zeit stehen</option>
-        <option value="down">… läuft die Zeit rückwärts</option>
+        <option value="down">… läuft die Zeit rückwärts (streng)</option>
       </select></div>
+    <p class="hint">Empfehlung: „bleibt stehen“. Beim Rückwärtslaufen verliert die ganze Gruppe Zeit für Einzelne – das erzeugt schnell Druck auf einzelne Kinder.</p>
     <div class="row"><label for="sTol">Zu laut zählt erst nach</label>
       <select id="sTol">
         <option value="1">1 Sekunde</option>
@@ -881,6 +900,8 @@
       </select></div>
     <div class="row"><label>Nadel-Geräusch</label>
       <label class="chk"><input type="checkbox" id="sPling"> leises „pling“, wenn eine Nadel landet</label></div>
+    <div class="row"><label>Am Ende</label>
+      <label class="chk"><input type="checkbox" id="sReflect"> Frage zum Nachdenken zeigen</label></div>
     <div class="row"><label>Gesammelte Zeit</label>
       <span id="sCollected" style="font-family:var(--digits)">00:00</span>
       <button type="button" id="sResetAcc">Auf 0 setzen</button></div>
@@ -910,12 +931,12 @@
   <h2><span class="ico">ℹ️</span> Klassen-Timer</h2>
   <p><strong>Timer:</strong> Zeit wählen, Start drücken – oder im Design 5–8 einfach die Eule antippen. In der letzten Minute wird die Anzeige orange, am Ende ertönt der gewählte Ton (Knopf „Ton“: Großer Gong, Schulgong, Sanfter Gong, Klangschale, Signal).</p>
   <p><strong>Ampel:</strong> Zeigt per Mikrofon, wie laut es ist. Grün = alles gut, Gelb = knapp unter der Grenze oder kurz darüber, Rot = länger als eine Sekunde zu laut. Die Grenze stellst du mit dem Regler ein.</p>
-  <p><strong>Stecknadelstille:</strong> „Stecknadelstille beginnt“ drücken. Das Ziel ist in 10 Nadeln aufgeteilt. Solange es leiser als die Grenze ist, sinkt die Nadel langsam – ist ihre Zeit voll, fällt sie mit einem leisen „pling“ auf den Boden. Ist es zu laut, zittert die Nadel und die Zeit steht. Liegen alle 10 Nadeln, gibt es die Belohnung. „Stille messen“ passt die Grenze an den Raum an.</p>
+  <p><strong>Stecknadelstille:</strong> „Stecknadelstille beginnt“ drücken. Das Ziel ist in 10 Nadeln aufgeteilt. Solange es leiser als die Grenze ist, sinkt die Nadel langsam – ist ihre Zeit voll, fällt sie mit einem leisen „pling“ auf den Boden. Ist es zu laut, zittert die Nadel und die Zeit steht. Liegen alle 10 Nadeln, zieht die Stammgruppe einen Gutschein aus eurer Liste, danach erscheint eine kurze Frage zum Nachdenken. Tipp: gezielt in kritischen Phasen einsetzen statt dauerhaft laufen lassen – so nutzt sich der Reiz nicht ab. „Stille messen“ passt die Grenze an den Raum an.</p>
   <p><strong>Design:</strong> „5–8“ mit Eule und Karopapier, „9–10“ schlicht und modern. Beide gibt es hell und dunkel.</p>
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
   <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
   <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.</p>
-  <p style="color:var(--muted);font-size:14px">Version 2.2</p>
+  <p style="color:var(--muted);font-size:14px">Version 2.3</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -935,7 +956,11 @@
     sound: "tamtam",
     volume: 80,
     ampelLimit: 60,
-    pin: { collected: 0, goal: 30, reward: "🍦 Eis", mode: "stop", tol: 2, limit: 35, finished: false, pling: true }
+    pin: {
+      collected: 0, goal: 30, mode: "stop", tol: 2, limit: 35, finished: false, pling: true, reflect: true,
+      reward: "⏰ 5 Minuten früher in die Pause\n📝 Hausaufgaben-Gutschein\n🎲 Spiel in der letzten Viertelstunde\n🎵 Musik in der nächsten Stillarbeit",
+      lastReward: ""
+    }
   };
   let store = JSON.parse(JSON.stringify(defaults));
   try {
@@ -1330,10 +1355,57 @@
       fanfare();
       say("Geschafft!");
       $("rewardSub").textContent = "Ihr habt " + store.pin.goal + " Minuten Stecknadelstille gesammelt!";
-      $("rewardText").textContent = store.pin.reward || "🎉";
-      setTimeout(() => { body.classList.add("show-reward"); confettiBurst(220); }, 650);
+      setTimeout(() => { body.classList.add("show-reward"); confettiBurst(220); drawReward(); }, 650);
     }
   }
+  // Gutschein ziehen: bei mehreren Einträgen per Zufall, nie zweimal derselbe hintereinander
+  const REFLECT = [
+    "Wie hat sich die Ruhe im Raum angefühlt?",
+    "Was habt ihr in der stillen Zeit geschafft?",
+    "Was hat euch geholfen, leise zu bleiben?",
+    "Wobei war die Ruhe für euch besonders hilfreich?",
+    "Was macht ihr nächstes Mal genauso?"
+  ];
+  let drawTimer = null;
+  function rewardList() {
+    return String(store.pin.reward || "").split("\n").map(x => x.trim()).filter(Boolean);
+  }
+  function drawReward() {
+    clearTimeout(drawTimer);
+    const list = rewardList();
+    const el = $("rewardText"), q = $("rewardQ");
+    q.classList.remove("show");
+    el.classList.remove("landed");
+    const showQuestion = () => {
+      if (store.pin.reflect === false) return;
+      q.innerHTML = "<b>Kurz nachgedacht:</b> " + REFLECT[Math.floor(Math.random() * REFLECT.length)];
+      q.classList.add("show");
+    };
+    if (list.length === 0) { el.textContent = "🎉"; showQuestion(); return; }
+    let pool = list.length > 1 ? list.filter(x => x !== store.pin.lastReward) : list;
+    if (!pool.length) pool = list;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    store.pin.lastReward = pick;
+    save();
+    if (list.length === 1 || reducedMotion()) {
+      el.textContent = pick; el.classList.add("landed"); showQuestion(); return;
+    }
+    // kurzes "Glücksrad": Einträge laufen durch und werden langsamer
+    el.classList.add("spinning");
+    let i = Math.floor(Math.random() * list.length), delay = 70;
+    const step = () => {
+      el.textContent = list[i++ % list.length];
+      delay *= 1.13;
+      if (delay < 420) { drawTimer = setTimeout(step, delay); return; }
+      el.textContent = pick;
+      el.classList.remove("spinning");
+      el.classList.add("landed");
+      pling(1);
+      showQuestion();
+    };
+    step();
+  }
+
   function pinTick(now) {
     if (!pin.running) return;
     const dt = Math.min(1000, now - pin.last);
@@ -1821,6 +1893,7 @@
   $("pSettingsBtn").addEventListener("click", () => {
     $("sGoal").value = store.pin.goal;
     $("sReward").value = store.pin.reward;
+    $("sReflect").checked = store.pin.reflect !== false;
     $("sMode").value = store.pin.mode;
     $("sTol").value = String(store.pin.tol);
     $("sPling").checked = store.pin.pling !== false;
@@ -1830,7 +1903,8 @@
   $("pinDlg").addEventListener("close", () => {
     if ($("pinDlg").returnValue !== "ok") return;
     store.pin.goal = Math.max(1, Math.min(600, parseInt($("sGoal").value, 10) || 30));
-    store.pin.reward = $("sReward").value.trim().slice(0, 60);
+    store.pin.reward = $("sReward").value.split("\n").map(x => x.trim()).filter(Boolean).join("\n").slice(0, 600);
+    store.pin.reflect = $("sReflect").checked;
     store.pin.mode = $("sMode").value === "down" ? "down" : "stop";
     store.pin.tol = Number($("sTol").value) || 2;
     store.pin.pling = $("sPling").checked;
@@ -1865,7 +1939,8 @@
       store.pin = Object.assign({}, defaults.pin, {
         collected: Math.max(0, Number(p.collected) || 0),
         goal: Math.max(1, Math.min(600, Number(p.goal) || 30)),
-        reward: String(p.reward || "").slice(0, 60),
+        reward: String(p.reward || "").slice(0, 600),
+        reflect: p.reflect !== false,
         mode: p.mode === "down" ? "down" : "stop",
         tol: [1, 2, 3, 5].includes(Number(p.tol)) ? Number(p.tol) : 2,
         limit: Math.max(3, Math.min(95, Number(p.limit) || 35)),
