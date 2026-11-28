@@ -2,6 +2,11 @@
 
 Ein Timer für den Unterricht, mit Eule, Lautstärke-Ampel und **Stecknadelstille**.
 
+- **Zwei Designs per Schalter:** „5–8“ (Eule, Karopapier/Tafel) und „9–10“ (schlicht, modern) – jeweils hell und dunkel.
+- **Ton am Ende wählbar:** Großer Gong (Kino-Gong-Stil), Schulgong, Sanfter Gong, Klangschale, Signal oder kein Ton – mit Probehören und Lautstärke. Alle Töne werden im Browser erzeugt, es gibt keine Audiodateien.
+- **Lautstärke-Ampel:** echte Ampel (Grün/Gelb/Rot) neben der Zeit, mit einstellbarer Grenze.
+- **Stecknadelstille:** Das Ziel ist in 10 Nadeln aufgeteilt. Bei Ruhe sinkt die Nadel und fällt mit leisem „pling“ auf den Boden; bei Lärm zittert sie und die Zeit steht.
+
 - Läuft in jedem aktuellen Browser (Safari, Chrome, Edge, Firefox), auf Mac, iPad und PC.
 - Lässt sich als App installieren:
   - **Mac (Safari):** Ablage → *Zum Dock hinzufügen*

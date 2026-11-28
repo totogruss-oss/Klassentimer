@@ -65,6 +65,48 @@
     --floor: #8a6440;
     --floor-line: #6c4c2f;
   }
+  /* Modern (Jg. 9–10): neutral, flach, Systemschrift */
+  body.modern {
+    --bg: #f5f6f8;
+    --grid: transparent;
+    --margin: transparent;
+    --text: #0f172a;
+    --muted: #64748b;
+    --panel: rgba(255, 255, 255, .94);
+    --panel-line: #e2e8f0;
+    --btn: #ffffff;
+    --btn-line: #dfe5ee;
+    --btn-hover: #f1f5f9;
+    --accent: #0f172a;
+    --accent-ink: #ffffff;
+    --ok: #059669;
+    --warn: #d97706;
+    --end: #dc2626;
+    --track: #e5e9f0;
+    --pin-head: #ef4444;
+    --floor: #d9d6d2;
+    --floor-line: #b8b3ad;
+    --hand: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --digits: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  body.modern.tafel {
+    --bg: #0b0f14;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+    --panel: rgba(15, 20, 27, .94);
+    --panel-line: #1f2937;
+    --btn: #131a23;
+    --btn-line: #263142;
+    --btn-hover: #1a2330;
+    --accent: #e5e7eb;
+    --accent-ink: #0b0f14;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --end: #f87171;
+    --track: #1e2632;
+    --floor: #3a3f47;
+    --floor-line: #2a2e35;
+  }
 
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -217,6 +259,36 @@
   @keyframes pulse { 50% { opacity: .45; } }
 
   /* Lautstärke-Ampel (Timer) */
+  .timeRow { display: flex; align-items: center; justify-content: center; gap: 5cqw; max-width: 100%; }
+  #ampel {
+    display: none;
+    flex: 0 0 auto;
+    flex-direction: column;
+    justify-content: space-between;
+    height: min(50cqh, 44cqw);
+    aspect-ratio: 1 / 2.55;
+    padding: 2.2cqh 0;
+    align-items: center;
+    background: #26303d;
+    border: 4px solid #151b23;
+    border-radius: 999px / 22%;
+    box-shadow: 4px 5px 0 rgba(0,0,0,.18);
+  }
+  body.ampel-on #ampel { display: flex; }
+  .lamp {
+    width: 72%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transition: background-color .25s, box-shadow .25s;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.25);
+  }
+  .lamp.r { background: #4a1f22; }
+  .lamp.y { background: #4a3b16; }
+  .lamp.g { background: #173d26; }
+  body.a-r .lamp.r { background: #ef4444; box-shadow: 0 0 34px 6px rgba(239,68,68,.65), inset 0 -4px 0 rgba(0,0,0,.15); }
+  body.a-y .lamp.y { background: #facc15; box-shadow: 0 0 34px 6px rgba(250,204,21,.6), inset 0 -4px 0 rgba(0,0,0,.12); }
+  body.a-g .lamp.g { background: #22c55e; box-shadow: 0 0 34px 6px rgba(34,197,94,.55), inset 0 -4px 0 rgba(0,0,0,.15); }
+  body.a-r #ampel { animation: shake .4s linear infinite; }
   .meterRow {
     display: none;
     width: min(96%, 1400px);
@@ -225,7 +297,7 @@
     gap: 2cqw;
   }
   body.ampel-on #tMeterRow { display: flex; }
-  body.ampel-on #time { font-size: min(30cqw, 46cqh); }
+  body.ampel-on #time { font-size: min(24cqw, 44cqh); }
   .meter {
     position: relative;
     flex: 1;
@@ -255,9 +327,10 @@
     text-align: right;
     color: var(--muted);
   }
-  body.a-near #tLevel { background: var(--warn); }
-  body.a-over #tLevel { background: var(--end); }
-  body.a-alarm #tMeterLabel { color: var(--end); animation: pulse 1s ease-in-out infinite; }
+  body.a-y #tLevel { background: var(--warn); }
+  body.a-r #tLevel { background: var(--end); }
+  body.a-r #tMeterLabel { color: var(--end); animation: pulse 1s ease-in-out infinite; }
+  body.ampel-on .meterRow .meter { height: clamp(12px, 3.2cqh, 26px); }
 
   /* ---------- Stecknadelstille ---------- */
   #viewPin { flex-direction: row; gap: 4cqw; }
@@ -293,13 +366,25 @@
   #pinScene {
     flex: 0 0 auto;
     height: 96%;
-    aspect-ratio: 1 / 4;
-    max-width: 16cqw;
+    aspect-ratio: 240 / 400;
+    max-width: 38cqw;
   }
   #pinScene svg { width: 100%; height: 100%; display: block; overflow: visible; }
-  #pinGroup { transition: transform .6s ease-in-out; }
-  #pinBurst { opacity: 0; transition: opacity .4s; }
-  body.p-done #pinBurst { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
+  #pinShake { transform-box: fill-box; transform-origin: 50% 0%; }
+  body.p-quiet #pinShake { animation: sway 4s ease-in-out infinite; }
+  body.p-loud #pinShake { animation: shake .22s linear infinite; }
+  @keyframes sway { 25% { transform: rotate(1.6deg); } 75% { transform: rotate(-1.6deg); } }
+  #pinHang { transition: opacity .4s; }
+  #pinNoise { opacity: 0; transition: opacity .25s; }
+  body.p-loud #pinNoise { opacity: 1; animation: pulse .45s ease-in-out infinite; }
+  .slot use { transition: opacity .4s; }
+  .slot .real { opacity: 0; }
+  .slot .ghost { opacity: .13; }
+  .slot.filled .real { opacity: 1; }
+  .slot.filled .ghost { opacity: 0; }
+  #pinSparkle { opacity: 0; transition: opacity .4s; }
+  body.p-done #pinSparkle { opacity: 1; animation: pulse 1.2s ease-in-out infinite; }
+  #pinPling { font-family: var(--hand); font-weight: 700; }
 
   /* ---------- Eule ---------- */
   #owl .lid { transform-box: fill-box; transform-origin: 50% 0%; transform: scaleY(0); transition: transform .25s; }
@@ -446,6 +531,7 @@
   body[data-size="m"] input[type=range] { width: 120px; }
   body[data-size="m"] .label { font-size: 14px; }
   body[data-size="m"] .hideM { display: none !important; }
+  body[data-size="m"] .seg button { font-size: 14px; min-height: 38px; padding: 4px 9px; }
 
   body[data-size="s"] { background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 20px 20px; }
   body[data-size="s"] #topbar, body[data-size="s"] #controls { display: none; }
@@ -465,6 +551,8 @@
   body[data-size="s"] .status, body[data-size="s"] #pinTitle, body[data-size="s"] .meterLabel,
   body[data-size="s"] #pinScene, body[data-size="s"] #pinMeterRow, body[data-size="s"] .hideS { display: none; }
   body[data-size="s"] #time { font-size: min(32cqw, 70cqh); }
+  body[data-size="s"].ampel-on #time { font-size: min(25cqw, 70cqh); }
+  body[data-size="s"] #ampel { height: min(80cqh, 30cqw); border-width: 3px; padding: 4px 0; }
   body[data-size="s"] #pinTime { font-size: min(32cqw, 60cqh); }
   body[data-size="s"] #pinChip { font-size: clamp(13px, 9cqh, 24px); }
   body[data-size="s"] button { font-size: 14px; padding: 5px 9px; min-height: 36px; min-width: 36px; }
@@ -473,6 +561,72 @@
 
   body.idle #topbar, body.idle #controls { opacity: 0; pointer-events: none; }
   body.idle { cursor: none; }
+
+  /* Symbole: Emojis im Design 5–8, schlichte Zeichen im Design 9–10 */
+  .icoM { display: none; }
+  body.modern .ico { display: none; }
+  body.modern .icoM { display: inline; }
+
+  /* Umschalter Design */
+  .seg { display: inline-flex; border: 2px solid var(--btn-line); border-radius: 14px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; box-shadow: none; min-height: 42px; font-size: 16px; padding: 6px 12px; }
+  .seg button + button { border-left: 2px solid var(--btn-line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  body[data-size="s"] .seg { display: none; }
+
+  /* Auswahlliste (Töne) */
+  .optList { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 14px; }
+  .opt {
+    display: flex; align-items: center; gap: 12px;
+    border: 2px solid var(--btn-line); border-radius: 14px; padding: 8px 12px;
+    background: var(--btn); cursor: pointer;
+  }
+  .opt:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .opt input { width: 22px; height: 22px; accent-color: var(--accent); flex: 0 0 auto; }
+  .opt .txt { flex: 1; display: flex; flex-direction: column; font-size: 19px; }
+  .opt small { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: var(--muted); }
+  .opt button { min-height: 42px; font-size: 16px; padding: 6px 12px; }
+  .chk { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+  .chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+  /* ---------- Design 9–10 (modern) ---------- */
+  body.modern { background-image: none; }
+  body.modern #topbar { padding-left: 16px; padding-top: 12px; }
+  body.modern #stage { padding-left: 3vw; }
+  body.modern #owlBox { display: none; }
+  body.modern button, body.modern .btnlike {
+    border-width: 1px; border-radius: 10px; box-shadow: none; font-weight: 500;
+    transition: background-color .15s, border-color .15s;
+  }
+  body.modern button:active { transform: none; box-shadow: none; filter: brightness(.95); }
+  body.modern button.on { box-shadow: inset 0 0 0 2px var(--accent); }
+  body.modern button.primary, body.modern button.go { font-weight: 600; }
+  body.modern button.go { color: #fff; }
+  body.modern.tafel button.go { color: #052e1c; }
+  body.modern .tabs { background: var(--track); padding: 4px; border-radius: 12px; gap: 2px; }
+  body.modern .tab { border: 0; border-radius: 9px; background: transparent; min-height: 40px; font-size: 17px; }
+  body.modern .tab[aria-selected="true"] { background: var(--btn); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  body.modern .seg { border-width: 1px; border-radius: 10px; }
+  body.modern .seg button + button { border-left-width: 1px; }
+  body.modern .digits { font-weight: 600; letter-spacing: -0.045em; }
+  body.modern .status, body.modern #pinGoalTxt { font-weight: 400; letter-spacing: .01em; }
+  body.modern .bar { border: 0; height: clamp(6px, 1.4cqh, 12px); }
+  body.modern .meter { border: 0; border-radius: 8px; }
+  body.modern #pinChip { border-width: 2px; font-size: clamp(16px, 4.2cqh, 36px); font-weight: 500; }
+  body.modern #pinTitle { font-weight: 600; letter-spacing: -.01em; color: var(--muted); }
+  body.modern #controls { border-top: 1px solid var(--panel-line); }
+  body.modern input[type=number], body.modern input[type=text], body.modern select { border-width: 1px; border-radius: 10px; }
+  body.modern dialog, body.modern #rewardCard { border: 1px solid var(--panel-line); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.25); }
+  body.modern dialog h2, body.modern #rewardCard h2 { font-weight: 650; letter-spacing: -.02em; }
+  body.modern .opt { border-width: 1px; border-radius: 12px; }
+  body.modern #ampel { background: var(--btn); border: 1px solid var(--btn-line); box-shadow: 0 8px 24px rgba(0,0,0,.08); border-radius: 999px; }
+  body.modern .lamp { width: 64%; box-shadow: none; }
+  body.modern .lamp.r, body.modern .lamp.y, body.modern .lamp.g { background: var(--track); }
+  body.modern.a-r .lamp.r { background: #ef4444; box-shadow: 0 0 28px rgba(239,68,68,.55); }
+  body.modern.a-y .lamp.y { background: #f59e0b; box-shadow: 0 0 28px rgba(245,158,11,.5); }
+  body.modern.a-g .lamp.g { background: #10b981; box-shadow: 0 0 28px rgba(16,185,129,.45); }
+  body.modern.a-r #ampel { animation: none; }
+  body.modern #pinPling { font-weight: 600; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -484,15 +638,19 @@
 <!-- ================= Kopfleiste ================= -->
 <header id="topbar">
   <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tabTimer" aria-selected="true">⏱️ Timer</button>
-    <button class="tab" role="tab" id="tabPin" aria-selected="false">📍 Stecknadelstille</button>
+    <button class="tab" role="tab" id="tabTimer" aria-selected="true"><span class="ico">⏱️</span> Timer</button>
+    <button class="tab" role="tab" id="tabPin" aria-selected="false"><span class="ico">📍</span> Stecknadelstille</button>
   </div>
   <div id="badges"></div>
   <div class="spacer"></div>
   <span id="micDot" title="Mikrofon aktiv">● Mikro an</span>
-  <button id="themeBtn" title="Heft oder Tafel">🖍️ Tafel</button>
+  <div class="seg" id="styleSeg" role="group" aria-label="Design für Jahrgänge (Taste D)" title="Design umschalten (Taste D)">
+    <button data-style="kids"><span class="ico">🦉</span> 5–8</button>
+    <button data-style="modern">9–10</button>
+  </div>
+  <button id="themeBtn" title="Hell oder dunkel">Tafel</button>
   <button id="fsBtn" title="Vollbild (Taste F)">⛶ <span class="hideM">Vollbild</span></button>
-  <button id="infoBtn" title="Hilfe und Datenschutz">ℹ️</button>
+  <button id="infoBtn" title="Hilfe und Datenschutz"><span class="ico">ℹ️</span><span class="icoM">Hilfe</span></button>
 </header>
 
 <!-- ================= Bühne ================= -->
@@ -557,11 +715,14 @@
   <div id="views">
     <!-- Timer -->
     <section class="view active" id="viewTimer">
-      <div id="time" class="digits">05:00</div>
+      <div class="timeRow">
+        <div id="time" class="digits">05:00</div>
+        <div id="ampel" aria-hidden="true"><span class="lamp r"></span><span class="lamp y"></span><span class="lamp g"></span></div>
+      </div>
       <div id="tStatus" class="status">Bereit</div>
       <div class="bar"><div class="fill" id="tFill"></div></div>
       <div class="meterRow" id="tMeterRow">
-        <span class="hideS" style="font-size:clamp(18px,5cqh,40px)">🎤</span>
+        <span class="hideS ico" style="font-size:clamp(18px,5cqh,40px)">🎤</span>
         <div class="meter"><div class="level" id="tLevel"></div><div class="limit" id="tLimit"></div></div>
         <span class="meterLabel" id="tMeterLabel">–</span>
       </div>
@@ -570,7 +731,7 @@
     <!-- Stecknadelstille -->
     <section class="view" id="viewPin">
       <div id="pinInfo">
-        <div id="pinTitle">📍 Stecknadelstille</div>
+        <div id="pinTitle"><span class="ico">📍</span> Stecknadelstille</div>
         <div id="pinTime" class="digits">00:00</div>
         <div id="pinGoalTxt">von 30 Minuten</div>
         <div class="bar"><div class="fill" id="pFill" style="width:0%"></div></div>
@@ -580,22 +741,48 @@
         </div>
       </div>
       <div id="pinScene" aria-hidden="true">
-        <svg viewBox="0 0 100 400">
-          <line x1="50" y1="10" x2="50" y2="350" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 8" opacity=".5"/>
-          <g id="pinGroup">
-            <line x1="50" y1="26" x2="50" y2="102" stroke="#9aa3ad" stroke-width="4" stroke-linecap="round"/>
-            <path d="M48 100 L50 112 L52 100 Z" fill="#9aa3ad"/>
-            <circle cx="50" cy="20" r="13" fill="var(--pin-head)" stroke="#9f1239" stroke-width="2"/>
-            <circle cx="46" cy="16" r="4" fill="#fff" opacity=".7"/>
+        <svg viewBox="0 0 240 400">
+          <defs>
+            <g id="pinSym">
+              <line x1="0" y1="-38" x2="0" y2="-5" stroke="#9aa3ad" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M-1.9 -6 L0 0 L1.9 -6 Z" fill="#9aa3ad"/>
+              <circle cx="0" cy="-44" r="9" fill="var(--pin-head)" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>
+              <circle cx="-3" cy="-47" r="2.8" fill="#fff" opacity=".7"/>
+            </g>
+          </defs>
+          <!-- Fallweg -->
+          <line x1="120" y1="14" x2="120" y2="326" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 9" opacity=".4"/>
+          <!-- Boden -->
+          <rect x="0" y="330" width="240" height="66" rx="6" fill="var(--floor)"/>
+          <g stroke="var(--floor-line)" stroke-width="2" opacity=".75">
+            <line x1="0" y1="352" x2="240" y2="352"/><line x1="0" y1="374" x2="240" y2="374"/>
+            <line x1="70" y1="330" x2="70" y2="352"/><line x1="175" y1="330" x2="175" y2="352"/>
+            <line x1="30" y1="352" x2="30" y2="374"/><line x1="125" y1="352" x2="125" y2="374"/><line x1="210" y1="352" x2="210" y2="374"/>
+            <line x1="85" y1="374" x2="85" y2="396"/><line x1="165" y1="374" x2="165" y2="396"/>
           </g>
-          <g id="pinBurst" stroke="var(--warn)" stroke-width="4" stroke-linecap="round">
-            <path d="M50 330 L50 312"/><path d="M30 338 L18 326"/><path d="M70 338 L82 326"/>
-            <path d="M24 352 L8 350"/><path d="M76 352 L92 350"/>
+          <g id="pinSlots"></g>
+          <!-- Schallwellen beim Aufprall -->
+          <g id="pinRings" fill="none" stroke="var(--text)" stroke-width="2.5">
+            <ellipse cx="120" cy="338" rx="0" ry="0" opacity="0"/>
+            <ellipse cx="120" cy="338" rx="0" ry="0" opacity="0"/>
+            <ellipse cx="120" cy="338" rx="0" ry="0" opacity="0"/>
           </g>
-          <rect x="0" y="352" width="100" height="40" rx="4" fill="var(--floor)"/>
-          <g stroke="var(--floor-line)" stroke-width="2">
-            <line x1="0" y1="365" x2="100" y2="365"/><line x1="0" y1="378" x2="100" y2="378"/>
-            <line x1="30" y1="352" x2="30" y2="365"/><line x1="70" y1="365" x2="70" y2="378"/><line x1="45" y1="378" x2="45" y2="392"/>
+          <text id="pinPling" x="178" y="306" text-anchor="middle" font-size="26" fill="var(--text)" opacity="0">pling!</text>
+          <!-- schwebende Nadel -->
+          <g id="pinHang" transform="translate(120 82) scale(1.45)">
+            <g id="pinShake"><use href="#pinSym"/></g>
+            <g id="pinNoise" stroke="var(--end)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M-70 -46 l7 -8 l7 8 l7 -8 l7 8 l7 -8"/>
+              <path d="M-64 -18 l7 -8 l7 8 l7 -8 l7 8"/>
+              <path d="M28 -46 l7 -8 l7 8 l7 -8 l7 8 l7 -8"/>
+              <path d="M30 -18 l7 -8 l7 8 l7 -8 l7 8"/>
+            </g>
+          </g>
+          <g id="pinDrop" style="display:none"><use href="#pinSym"/></g>
+          <g id="pinSparkle" fill="var(--warn)">
+            <path d="M40 300 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 Z"/>
+            <path d="M200 290 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 Z"/>
+            <path d="M120 250 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 Z"/>
           </g>
         </svg>
       </div>
@@ -628,13 +815,13 @@
       <button id="tReset">Zurücksetzen</button>
     </div>
     <div class="group">
-      <button id="ampelBtn" title="Lautstärke-Ampel (Taste L)">🎤 Ampel</button>
+      <button id="ampelBtn" title="Lautstärke-Ampel (Taste L)"><span class="ico">🚦</span> Ampel</button>
       <div class="group ampelOnly">
         <span class="label">leiser</span>
         <input type="range" id="tLimitRange" min="5" max="95" value="60" aria-label="Grenze der Ampel">
         <span class="label">lauter</span>
       </div>
-      <button id="gongBtn" title="Gong am Ende ein/aus">🔔 <span class="hideM">Gong an</span></button>
+      <button id="gongBtn" title="Ton am Ende auswählen">Ton</button>
     </div>
   </div>
 
@@ -650,10 +837,10 @@
       <span class="label hideM">leiser</span>
       <input type="range" id="pLimitRange" min="3" max="95" value="35" aria-label="Grenze der Stecknadelstille">
       <span class="label hideM">lauter</span>
-      <button id="pCalib" title="5 Sekunden lang die Ruhe im Raum messen und die Grenze daran anpassen">🎯 Stille messen</button>
+      <button id="pCalib" title="5 Sekunden lang die Ruhe im Raum messen und die Grenze daran anpassen">Stille messen</button>
     </div>
     <div class="group">
-      <button id="pSettingsBtn">⚙️ Ziel &amp; Belohnung</button>
+      <button id="pSettingsBtn"><span class="ico">⚙️</span> Ziel &amp; Belohnung</button>
     </div>
   </div>
 </footer>
@@ -661,7 +848,7 @@
 <!-- ================= Belohnung ================= -->
 <div id="reward">
   <div id="rewardCard">
-    <h2>🎉 Geschafft! 🎉</h2>
+    <h2><span class="ico">🎉</span> Geschafft! <span class="ico">🎉</span></h2>
     <p id="rewardSub">Ihr habt 30 Minuten Stecknadelstille gesammelt!</p>
     <div id="rewardText">🍦 Eis</div>
     <div class="dlgBtns" style="justify-content:center">
@@ -675,7 +862,7 @@
 <!-- ================= Einstellungen Stecknadelstille ================= -->
 <dialog id="pinDlg">
   <form method="dialog" id="pinForm">
-    <h2>⚙️ Stecknadelstille</h2>
+    <h2><span class="ico">⚙️</span> Stecknadelstille</h2>
     <div class="row"><label for="sGoal">Ziel (Minuten)</label>
       <input type="number" id="sGoal" min="1" max="600" value="30"></div>
     <div class="row"><label for="sReward">Belohnung</label>
@@ -692,6 +879,8 @@
         <option value="3">3 Sekunden</option>
         <option value="5">5 Sekunden</option>
       </select></div>
+    <div class="row"><label>Nadel-Geräusch</label>
+      <label class="chk"><input type="checkbox" id="sPling"> leises „pling“, wenn eine Nadel landet</label></div>
     <div class="row"><label>Gesammelte Zeit</label>
       <span id="sCollected" style="font-family:var(--digits)">00:00</span>
       <button type="button" id="sResetAcc">Auf 0 setzen</button></div>
@@ -706,15 +895,27 @@
   </form>
 </dialog>
 
+<!-- ================= Ton am Ende ================= -->
+<dialog id="soundDlg">
+  <h2><span class="ico">🔔</span> Ton am Ende</h2>
+  <div class="optList" id="soundList"></div>
+  <div class="row"><label for="volRange">Lautstärke</label>
+    <input type="range" id="volRange" min="10" max="100" step="5" aria-label="Lautstärke">
+    <span id="volTxt" style="font-family:var(--digits)">80 %</span></div>
+  <div class="dlgBtns"><button class="primary" id="soundClose">Fertig</button></div>
+</dialog>
+
 <!-- ================= Info ================= -->
 <dialog id="infoDlg">
-  <h2>ℹ️ Klassen-Timer</h2>
-  <p><strong>Timer:</strong> Zeit wählen, Start drücken – oder einfach die Eule antippen. In der letzten Minute wird die Anzeige orange, am Ende ertönt ein leiser Gong.</p>
-  <p><strong>Stecknadelstille:</strong> „Stecknadelstille beginnt“ drücken. Solange es leiser als die Grenze ist, sammelt die Stammgruppe Zeit und die Stecknadel sinkt Richtung Boden. Ist das Ziel erreicht, landet sie – und es gibt die Belohnung. „Stille messen“ passt die Grenze an den Raum an.</p>
+  <h2><span class="ico">ℹ️</span> Klassen-Timer</h2>
+  <p><strong>Timer:</strong> Zeit wählen, Start drücken – oder im Design 5–8 einfach die Eule antippen. In der letzten Minute wird die Anzeige orange, am Ende ertönt der gewählte Ton (Knopf „Ton“: Großer Gong, Schulgong, Sanfter Gong, Klangschale, Signal).</p>
+  <p><strong>Ampel:</strong> Zeigt per Mikrofon, wie laut es ist. Grün = alles gut, Gelb = knapp unter der Grenze oder kurz darüber, Rot = länger als eine Sekunde zu laut. Die Grenze stellst du mit dem Regler ein.</p>
+  <p><strong>Stecknadelstille:</strong> „Stecknadelstille beginnt“ drücken. Das Ziel ist in 10 Nadeln aufgeteilt. Solange es leiser als die Grenze ist, sinkt die Nadel langsam – ist ihre Zeit voll, fällt sie mit einem leisen „pling“ auf den Boden. Ist es zu laut, zittert die Nadel und die Zeit steht. Liegen alle 10 Nadeln, gibt es die Belohnung. „Stille messen“ passt die Grenze an den Raum an.</p>
+  <p><strong>Design:</strong> „5–8“ mit Eule und Karopapier, „9–10“ schlicht und modern. Beide gibt es hell und dunkel.</p>
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
-  <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
+  <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
   <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.</p>
-  <p style="color:var(--muted);font-size:14px">Version 2.1</p>
+  <p style="color:var(--muted);font-size:14px">Version 2.2</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -730,9 +931,11 @@
   const STORE_KEY = "klassentimer.v2";
   const defaults = {
     theme: "heft",
-    gong: true,
+    style: "kids",
+    sound: "tamtam",
+    volume: 80,
     ampelLimit: 60,
-    pin: { collected: 0, goal: 30, reward: "🍦 Eis", mode: "stop", tol: 2, limit: 35, finished: false }
+    pin: { collected: 0, goal: 30, reward: "🍦 Eis", mode: "stop", tol: 2, limit: 35, finished: false, pling: true }
   };
   let store = JSON.parse(JSON.stringify(defaults));
   try {
@@ -741,6 +944,9 @@
       const s = JSON.parse(raw);
       store = Object.assign(store, s);
       store.pin = Object.assign({}, defaults.pin, s.pin || {});
+      // Übernahme aus Version 2.1: dort gab es nur "Gong an/aus"
+      if (!("sound" in s) && s.gong === false) store.sound = "off";
+      delete store.gong;
     }
   } catch (e) {}
   function save() {
@@ -748,60 +954,203 @@
   }
 
   // =========================================================
-  // Audio: Gong, Pling, Fanfare (alles im Browser erzeugt)
+  // Audio: alle Töne werden im Browser erzeugt (keine Dateien, keine Aufnahmen)
   // =========================================================
-  let audioCtx = null;
+  let audioCtx = null, outBus = null, reverb = null, noiseBuf = null;
   function unlockAudio() {
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
     } catch (e) {}
   }
-  function bell(t0, base, gain, partials, decayBase) {
+  // Gemeinsamer Ausgang mit Begrenzer (verhindert Übersteuern)
+  function bus() {
+    if (!outBus) {
+      outBus = audioCtx.createDynamicsCompressor();
+      outBus.threshold.value = -10; outBus.knee.value = 8; outBus.ratio.value = 6;
+      outBus.attack.value = 0.003; outBus.release.value = 0.25;
+      outBus.connect(audioCtx.destination);
+    }
+    return outBus;
+  }
+  // Künstlicher Raumhall
+  function getReverb() {
+    if (!reverb) {
+      const sr = audioCtx.sampleRate, len = Math.floor(sr * 3.2);
+      const buf = audioCtx.createBuffer(2, len, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+      }
+      reverb = audioCtx.createConvolver();
+      reverb.buffer = buf;
+      reverb.connect(bus());
+    }
+    return reverb;
+  }
+  function getNoise() {
+    if (!noiseBuf) {
+      const sr = audioCtx.sampleRate, len = sr * 2;
+      noiseBuf = audioCtx.createBuffer(1, len, sr);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuf;
+  }
+  // Ausgang für einen Ton: Lautstärke-Einstellung + Hallanteil
+  function voice(gain, wet) {
+    const g = audioCtx.createGain();
+    const v = store.volume / 100;
+    g.gain.value = gain * v * v * 1.4;
+    g.connect(bus());
+    if (wet) { const w = audioCtx.createGain(); w.gain.value = wet; g.connect(w).connect(getReverb()); }
+    return g;
+  }
+  function env(g, t0, peak, attack, decay) {
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay);
+  }
+  function bell(t0, base, gain, partials, decayBase, dest) {
     const master = audioCtx.createGain();
     master.gain.value = gain;
-    master.connect(audioCtx.destination);
+    master.connect(dest);
     partials.forEach(([ratio, amp], i) => {
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       osc.type = "sine";
       osc.frequency.value = base * ratio;
       const decay = decayBase / (1 + i * 0.8);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(amp, t0 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+      env(g, t0, amp, 0.012, decay);
       osc.connect(g).connect(master);
       osc.start(t0);
-      osc.stop(t0 + decay + 0.05);
+      osc.stop(t0 + decay + 0.1);
     });
   }
-  function gong() {
-    unlockAudio(); if (!audioCtx) return;
+
+  // 1) Großer Gong: tiefer Tamtam-Schlag, der nach dem Anschlag noch anschwillt
+  function sndTamtam() {
     const t = audioCtx.currentTime + 0.05;
-    const p = [[1, 1], [2.0, 0.45], [2.76, 0.25], [5.4, 0.08]];
-    bell(t, 523.25, 0.22, p, 3.2);
-    bell(t + 0.9, 392.0, 0.20, p, 3.2);
+    const out = voice(0.9, 0.45);
+    // Schlägel: dumpfer Schlag
+    const th = audioCtx.createOscillator(), thg = audioCtx.createGain();
+    th.type = "sine";
+    th.frequency.setValueAtTime(95, t);
+    th.frequency.exponentialRampToValueAtTime(42, t + 0.35);
+    env(thg, t, 0.55, 0.004, 0.7);
+    th.connect(thg).connect(out); th.start(t); th.stop(t + 0.8);
+    // Teiltöne: tiefe sofort da, hohe blühen langsam auf
+    const f0 = 58;
+    const ratios = [1, 1.46, 1.97, 2.44, 2.91, 3.43, 3.96, 4.52, 5.12, 5.77, 6.49, 7.3, 8.21, 9.27, 10.5, 11.9, 13.6, 15.5];
+    ratios.forEach((r, i) => {
+      [-1, 1].forEach((side) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine";
+        const f = f0 * r * (1 + side * 0.0022 * (1 + i * 0.15));
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.linearRampToValueAtTime(f * 1.004, t + 2.5); // leichtes Hochziehen
+        // tief: sofort da, lang · mittel: blüht 0,5–1,6 s nach dem Schlag auf · hoch: Schimmer
+        const amp = i < 3 ? 0.16 / (1 + i * 0.3) : i < 11 ? 0.2 / (1 + (i - 3) * 0.18) : 0.07;
+        const attack = i < 3 ? 0.01 : i < 11 ? 0.45 + (i - 3) * 0.15 : 1.1 + (i - 11) * 0.12;
+        const decay = i < 3 ? 13 : i < 11 ? 11 - (i - 3) * 0.6 : 5;
+        env(g, t, amp, attack, decay);
+        o.connect(g).connect(out); o.start(t); o.stop(t + attack + decay + 0.1);
+      });
+    });
+    // Rauschen: kurzer Anschlag + schimmerndes Anschwellen
+    [[1800, 0.6, 0.3, 0.02, 0.4], [2600, 0.8, 0.12, 1.4, 6.5], [5200, 1.2, 0.06, 1.7, 5]].forEach(([fc, q, peak, att, dec]) => {
+      const n = audioCtx.createBufferSource(), bp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+      n.buffer = getNoise(); n.loop = true;
+      bp.type = "bandpass"; bp.frequency.value = fc; bp.Q.value = q;
+      env(g, t, peak, att, dec);
+      n.connect(bp).connect(g).connect(out);
+      n.start(t); n.stop(t + att + dec + 0.1);
+    });
   }
-  function pling() {
+  // 2) Schulgong: Ding – Dang – Dong
+  function sndSchool() {
+    const t = audioCtx.currentTime + 0.05;
+    const out = voice(0.55, 0.3);
+    const p = [[1, 1], [3.99, 0.28], [9.8, 0.05]];
+    [783.99, 659.25, 523.25].forEach((f, i) => bell(t + i * 0.75, f, 0.5, p, i === 2 ? 3.2 : 2.2, out));
+  }
+  // 3) Sanfter Gong (bisheriger Ton)
+  function sndSoft() {
+    const t = audioCtx.currentTime + 0.05;
+    const out = voice(0.5, 0.15);
+    const p = [[1, 1], [2.0, 0.45], [2.76, 0.25], [5.4, 0.08]];
+    bell(t, 523.25, 0.45, p, 3.2, out);
+    bell(t + 0.9, 392.0, 0.4, p, 3.2, out);
+  }
+  // 4) Klangschale: weicher Anschlag, schwebend, lang
+  function sndBowl() {
+    const t = audioCtx.currentTime + 0.05;
+    const out = voice(0.6, 0.35);
+    [[1, 0.5, 9], [2.71, 0.22, 6.5], [5.15, 0.09, 4], [8.4, 0.03, 2.5]].forEach(([r, amp, dec]) => {
+      [-1, 1].forEach((side) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.value = 216 * r + side * 0.8 * r; // leichtes Schweben
+        env(g, t, amp, 0.03, dec);
+        o.connect(g).connect(out); o.start(t); o.stop(t + dec + 0.2);
+      });
+    });
+  }
+  // 5) Signal: 3 × piep-piep-piep-piep
+  function sndAlarm() {
+    const t = audioCtx.currentTime + 0.05;
+    const out = voice(0.35, 0);
+    const lp = audioCtx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 4200; lp.connect(out);
+    for (let grp = 0; grp < 3; grp++) {
+      for (let k = 0; k < 4; k++) {
+        const s0 = t + grp * 0.95 + k * 0.14;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "square"; o.frequency.value = 1760;
+        g.gain.setValueAtTime(0.0001, s0);
+        g.gain.linearRampToValueAtTime(0.5, s0 + 0.005);
+        g.gain.setValueAtTime(0.5, s0 + 0.075);
+        g.gain.linearRampToValueAtTime(0.0001, s0 + 0.085);
+        o.connect(g).connect(lp); o.start(s0); o.stop(s0 + 0.1);
+      }
+    }
+  }
+  const SOUNDS = [
+    { id: "tamtam", name: "Großer Gong", desc: "Tief und mächtig wie der Kino-Gong, schwillt an und klingt lange nach", play: sndTamtam },
+    { id: "school", name: "Schulgong", desc: "Ding – Dang – Dong", play: sndSchool },
+    { id: "soft", name: "Sanfter Gong", desc: "Zwei leise Glockentöne (der bisherige Ton)", play: sndSoft },
+    { id: "bowl", name: "Klangschale", desc: "Ruhig und lang ausklingend", play: sndBowl },
+    { id: "alarm", name: "Signal", desc: "Kurzes Piepen, nicht zu überhören", play: sndAlarm },
+    { id: "off", name: "Kein Ton", desc: "Nur die Anzeige blinkt", play: null }
+  ];
+  function soundById(id) { return SOUNDS.find(x => x.id === id) || SOUNDS[0]; }
+  function playSound(id) {
+    const snd = soundById(id);
+    if (!snd.play) return;
+    unlockAudio(); if (!audioCtx) return;
+    try { snd.play(); } catch (e) {}
+  }
+  // Leises "pling" einer fallenden Stecknadel
+  function pling(level) {
     unlockAudio(); if (!audioCtx) return;
     const t = audioCtx.currentTime + 0.03;
-    bell(t, 2093, 0.16, [[1, 1], [2.4, 0.3]], 1.2);
-    bell(t + 0.16, 2637, 0.10, [[1, 1]], 0.9);
+    const out = voice(0.3 * (level || 1), 0.25);
+    bell(t, 2093, 0.5, [[1, 1], [2.4, 0.3]], 1.1, out);
+    bell(t + 0.13, 2637, 0.25, [[1, 1]], 0.8, out);
   }
   function fanfare() {
     unlockAudio(); if (!audioCtx) return;
     const t = audioCtx.currentTime + 0.6;
+    const out = voice(0.5, 0.15);
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       osc.type = "triangle";
       osc.frequency.value = f;
-      const s = t + i * 0.16, len = i === 3 ? 0.9 : 0.18;
-      g.gain.setValueAtTime(0.0001, s);
-      g.gain.exponentialRampToValueAtTime(0.18, s + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, s + len);
-      osc.connect(g).connect(audioCtx.destination);
-      osc.start(s); osc.stop(s + len + 0.05);
+      const s0 = t + i * 0.16, len = i === 3 ? 0.9 : 0.18;
+      env(g, s0, 0.4, 0.02, len);
+      osc.connect(g).connect(out);
+      osc.start(s0); osc.stop(s0 + len + 0.1);
     });
   }
 
@@ -906,21 +1255,22 @@
   function timerTick() {
     if (timer.running && timer.endAt - Date.now() <= 0) {
       timer.running = false; timer.finished = true; timer.remaining = 0;
-      if (store.gong) gong();
+      playSound(store.sound);
       say("Die Zeit ist um!");
-      if (view === "timer") confettiBurst(60);
+      if (view === "timer" && store.style !== "modern") confettiBurst(60);
       afterChange();
     }
   }
 
   // Lautstärke-Ampel im Timer
-  const ampel = { on: false, overSince: 0, alarm: false };
+  const ampel = { on: false, overSince: 0, alarm: false, light: "g", lightSince: 0 };
   async function ampelToggle() {
     if (ampel.on) { ampel.on = false; micRelease(); }
     else { if (await micStart()) ampel.on = true; }
     body.classList.toggle("ampel-on", ampel.on);
     $("ampelBtn").classList.toggle("on", ampel.on);
-    if (!ampel.on) body.classList.remove("a-near", "a-over", "a-alarm");
+    ampel.light = "g"; ampel.lightSince = 0;
+    if (!ampel.on) body.classList.remove("a-g", "a-y", "a-r");
   }
 
   // =========================================================
@@ -938,7 +1288,8 @@
     pin.loud = false;
     pin.overSince = pin.underSince = 0;
     pin.last = performance.now();
-    say("Psst … Stecknadelstille!");
+    say("Psst … hört ihr die Nadel?");
+    startDrop(-1); // Vorführ-Nadel: so leise soll es sein
     afterChange();
   }
   function pinPause() {
@@ -1015,14 +1366,14 @@
     if (!calib.active) return;
     calib.max = Math.max(calib.max, mic.level);
     const left = Math.ceil((calib.until - now) / 1000);
-    $("pCalib").textContent = left > 0 ? "🎯 … " + left : "🎯 Stille messen";
+    $("pCalib").innerHTML = left > 0 ? I("🎯") + " … " + left : I("🎯") + " Stille messen";
     if (now >= calib.until) {
       calib.active = false;
       store.pin.limit = Math.max(3, Math.min(95, Math.round(calib.max + 8)));
       $("pLimitRange").value = store.pin.limit;
       save();
       micRelease();
-      $("pCalib").textContent = "🎯 Stille messen";
+      $("pCalib").innerHTML = I("🎯") + " Stille messen";
       say("Grenze eingestellt!");
     }
   }
@@ -1047,7 +1398,7 @@
     if (view === "timer") {
       const left = timerLeft();
       if (timer.finished) setOwl("cheer");
-      else if (ampel.on && ampel.alarm) setOwl("loud");
+      else if (ampel.on && ampel.light === "r") setOwl("loud");
       else if (timer.running && left <= 60000 && timer.total > 60000) setOwl("warn");
       else if (timer.running) setOwl("awake");
       else setOwl("sleep");
@@ -1063,7 +1414,130 @@
   // Darstellung
   // =========================================================
   let view = "timer";
-  const pinTravel = 238; // Weg der Nadel bis zum Boden (SVG-Einheiten)
+
+  // Symbol-Helfer: Emoji im Design 5–8, im Design 9–10 ausgeblendet
+  function I(emoji) { return '<span class="ico">' + emoji + "</span>"; }
+  function setHTML(el, html) { if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } }
+
+  // =========================================================
+  // Stecknadel-Szene: Ziel = 10 Nadeln. Jede sinkt langsam,
+  // fällt mit "pling" auf den Boden und bleibt dort liegen.
+  // =========================================================
+  const NPINS = 10;
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const HANG_TOP = 82, HANG_BOTTOM = 290, FLOOR_Y = 338, BIG = 1.45, LIE = 24;
+  const slotPos = [];
+  for (let i = 0; i < NPINS; i++) {
+    const row = Math.floor(i / 5), col = i % 5;
+    slotPos.push({ x: 8 + col * 46 + (row ? 6 : 0), y: row ? 384 : 362, rot: 90 + ((i * 37) % 13 - 6) });
+  }
+  (function buildSlots() {
+    const g = $("pinSlots");
+    slotPos.forEach((p) => {
+      const s = document.createElementNS(SVGNS, "g");
+      s.setAttribute("class", "slot");
+      s.setAttribute("transform", "translate(" + p.x + " " + p.y + ") rotate(" + p.rot + ") scale(.8)");
+      ["ghost", "real"].forEach((c) => {
+        const u = document.createElementNS(SVGNS, "use");
+        u.setAttribute("href", "#pinSym");
+        u.setAttribute("class", c);
+        s.appendChild(u);
+      });
+      g.appendChild(s);
+    });
+  })();
+  const slotEls = $("pinSlots").children;
+  const pinUI = { ready: false, chunks: 0, hangY: HANG_TOP };
+  const drop = { active: false, slot: -1, t0: 0, fromY: HANG_TOP, plinged: false, raf: 0 };
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function setSlots(n) {
+    for (let i = 0; i < NPINS; i++) slotEls[i].classList.toggle("filled", i < n);
+  }
+  function startDrop(slot) {
+    if (drop.active) endDrop();
+    if (reducedMotion() || body.dataset.size === "s" || view !== "pin") {
+      if (slot >= 0) setSlots(Math.max(pinUI.chunks, slot + 1));
+      if (store.pin.pling !== false) pling(0.8);
+      return;
+    }
+    drop.active = true;
+    drop.slot = slot;
+    drop.fromY = pinUI.hangY;
+    drop.t0 = performance.now();
+    drop.plinged = false;
+    $("pinHang").style.opacity = "0";
+    $("pinDrop").style.display = "";
+    $("pinDrop").style.opacity = "1";
+    drop.raf = requestAnimationFrame(dropFrame);
+  }
+  function endDrop() {
+    cancelAnimationFrame(drop.raf);
+    drop.active = false;
+    $("pinDrop").style.display = "none";
+    $("pinHang").style.opacity = "";
+    Array.from($("pinRings").children).forEach(e => e.setAttribute("opacity", "0"));
+    $("pinPling").setAttribute("opacity", "0");
+    setSlots(pinUI.chunks);
+  }
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const easeIO = (u) => u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+  function dropFrame(now) {
+    const t = (now - drop.t0) / 1000;
+    // Die Nadel zeigt mit der Spitze nach unten; Drehpunkt ist die Spitze.
+    // Liegend (90°) zeigt der Kopf nach rechts – darum beim Umkippen nach links schieben.
+    let x = 120, y, rot = 0, sc = BIG, op = 1;
+    const T1 = 0.45, T2 = 0.68, T3 = 0.9, T4 = 1.6;
+    if (t < T1) { const u = t / T1; y = lerp(drop.fromY, FLOOR_Y, u * u); }
+    else if (t < T2) { const u = (t - T1) / (T2 - T1); y = FLOOR_Y - 16 * Math.sin(Math.PI * u); rot = 28 * u; }
+    else if (t < T3) { const u = (t - T2) / (T3 - T2); y = FLOOR_Y; rot = lerp(28, 90, u * u); }
+    else {
+      const u = Math.min(1, (t - T3) / (T4 - T3)), e = easeIO(u);
+      rot = 90;
+      if (drop.slot >= 0) {
+        const p = slotPos[drop.slot];
+        x = lerp(120 - LIE * BIG, p.x, e); y = lerp(FLOOR_Y, p.y, e); rot = lerp(90, p.rot, e); sc = lerp(BIG, .8, e);
+      } else { x = 120 - LIE * BIG; y = FLOOR_Y; op = 1 - u; }
+    }
+    if (t < T3) x = 120 - LIE * BIG * (rot / 90);
+    $("pinDrop").setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ") rotate(" + rot.toFixed(1) + ") scale(" + sc.toFixed(3) + ")");
+    $("pinDrop").style.opacity = op;
+    // Aufprall: Schallwellen + "pling!"
+    if (t >= T1 && !drop.plinged) { drop.plinged = true; if (store.pin.pling !== false) pling(0.8); }
+    Array.from($("pinRings").children).forEach((el, i) => {
+      const u = (t - T1 - i * 0.14) / 0.95;
+      if (u <= 0 || u >= 1) { el.setAttribute("opacity", "0"); return; }
+      el.setAttribute("rx", (6 + u * 90).toFixed(1));
+      el.setAttribute("ry", (2 + u * 26).toFixed(1));
+      el.setAttribute("opacity", ((1 - u) * 0.85).toFixed(2));
+    });
+    const pu = (t - T1) / 1.1;
+    $("pinPling").setAttribute("opacity", pu > 0 && pu < 1 ? (pu < .2 ? pu / .2 : 1 - (pu - .2) / .8).toFixed(2) : "0");
+    $("pinPling").setAttribute("y", (300 - Math.max(0, pu) * 22).toFixed(1));
+    if (t >= T4 + 0.1) {
+      if (drop.slot >= 0) setSlots(Math.max(pinUI.chunks, drop.slot + 1));
+      endDrop();
+      return;
+    }
+    drop.raf = requestAnimationFrame(dropFrame);
+  }
+  function renderPinScene(frac) {
+    const f = frac * NPINS;
+    const chunks = store.pin.finished ? NPINS : Math.min(NPINS, Math.floor(f + 1e-6));
+    const p = store.pin.finished ? 0 : f - Math.floor(f + 1e-6);
+    if (chunks !== pinUI.chunks) {
+      const prev = pinUI.chunks;
+      pinUI.chunks = chunks;
+      if (pinUI.ready && chunks === prev + 1 && !drop.active) { setSlots(prev); startDrop(prev); }
+      else { if (drop.active) endDrop(); setSlots(chunks); }
+    } else if (!drop.active) setSlots(chunks);
+    if (!drop.active) {
+      pinUI.hangY = lerp(HANG_TOP, HANG_BOTTOM, p);
+      $("pinHang").setAttribute("transform", "translate(120 " + pinUI.hangY.toFixed(1) + ") scale(" + BIG + ")");
+    }
+    $("pinHang").style.visibility = store.pin.finished ? "hidden" : "";
+    pinUI.ready = true;
+  }
 
   function render() {
     // Timer
@@ -1083,20 +1557,27 @@
     if ($("tStatus").textContent !== st) $("tStatus").textContent = st;
     $("tStart").textContent = timer.running ? "Pause" : (timer.remaining < timer.total && !timer.finished ? "Weiter" : "Start");
 
-    // Ampel
+    // Ampel: Grün / Gelb / Rot – mit kurzer Haltezeit, damit sie nicht flackert
     if (ampel.on) {
       const lim = store.ampelLimit;
       $("tLevel").style.width = mic.level.toFixed(1) + "%";
-      const over = mic.level >= lim, near = !over && mic.level >= lim * 0.8;
+      const over = mic.level >= lim, near = !over && mic.level >= lim * 0.75;
       const now = performance.now();
       if (over) { if (!ampel.overSince) ampel.overSince = now; } else ampel.overSince = 0;
-      const alarm = over && now - ampel.overSince > 1500;
-      if (alarm && !ampel.alarm && view === "timer") say("Zu laut!");
+      const alarm = over && now - ampel.overSince > 1000;
       ampel.alarm = alarm;
-      body.classList.toggle("a-near", near);
-      body.classList.toggle("a-over", over);
-      body.classList.toggle("a-alarm", alarm);
-      const txt = alarm ? "Zu laut!" : over ? "Laut" : near ? "Grenzwertig" : "Okay";
+      let target = alarm ? "r" : (over || near) ? "y" : "g";
+      const rank = { g: 0, y: 1, r: 2 };
+      if (target === ampel.light && target !== "g") ampel.lightSince = now;
+      else if (rank[target] < rank[ampel.light] && now - ampel.lightSince < (ampel.light === "r" ? 2500 : 1200)) target = ampel.light;
+      if (target !== ampel.light) {
+        if (target === "r" && view === "timer") say("Zu laut!");
+        ampel.light = target; ampel.lightSince = now;
+      }
+      body.classList.toggle("a-g", ampel.light === "g");
+      body.classList.toggle("a-y", ampel.light === "y");
+      body.classList.toggle("a-r", ampel.light === "r");
+      const txt = ampel.light === "r" ? "Zu laut!" : ampel.light === "y" ? "Etwas leiser" : "Alles gut";
       if ($("tMeterLabel").textContent !== txt) $("tMeterLabel").textContent = txt;
     } else ampel.alarm = false;
 
@@ -1105,10 +1586,11 @@
     const frac = Math.min(1, store.pin.collected / goalMs);
     const pText = fmt(store.pin.collected, true);
     if ($("pinTime").textContent !== pText) $("pinTime").textContent = pText;
-    $("pinGoalTxt").textContent = "von " + store.pin.goal + " Minuten · " + Math.floor(frac * 100) + " %";
+    const nTxt = "von " + store.pin.goal + " Minuten · " + Math.min(NPINS, Math.floor(frac * NPINS + 1e-6)) + " von " + NPINS + " Nadeln";
+    if ($("pinGoalTxt").textContent !== nTxt) $("pinGoalTxt").textContent = nTxt;
     $("pFill").style.width = (frac * 100).toFixed(2) + "%";
     $("pFill").style.background = "var(--ok)";
-    $("pinGroup").setAttribute("transform", "translate(0 " + (frac * pinTravel).toFixed(1) + ")");
+    renderPinScene(frac);
     $("pinLevel").style.width = (mic.stream ? mic.level : 0).toFixed(1) + "%";
 
     const quiet = pin.running && !pin.loud;
@@ -1120,19 +1602,19 @@
     body.classList.toggle("p-paused", !pin.running && !store.pin.finished);
     body.classList.toggle("p-done", store.pin.finished);
     let chip;
-    if (store.pin.finished) chip = "🎉 Ziel erreicht!";
-    else if (loud) chip = store.pin.mode === "down" ? "🙉 Zu laut – Zeit läuft rückwärts" : "🙉 Zu laut – Zeit steht";
-    else if (quiet) chip = "🤫 Still – Zeit wird gesammelt";
-    else if (store.pin.collected > 0) chip = "⏸ Pausiert";
+    if (store.pin.finished) chip = I("🎉") + " Ziel erreicht!";
+    else if (loud) chip = I("🙉") + (store.pin.mode === "down" ? " Zu laut – Zeit läuft rückwärts" : " Zu laut – Zeit steht");
+    else if (quiet) chip = I("🤫") + " Still – Zeit wird gesammelt";
+    else if (store.pin.collected > 0) chip = I("⏸") + " Pausiert";
     else chip = "Bereit";
-    if ($("pinChip").textContent !== chip) $("pinChip").textContent = chip;
-    $("pStart").textContent = store.pin.finished ? "🔄 Neue Runde" : (pin.running ? "⏸ Pause" : "📍 Stecknadelstille beginnt");
+    setHTML($("pinChip"), chip);
+    setHTML($("pStart"), store.pin.finished ? I("🔄") + " Neue Runde" : (pin.running ? I("⏸") + " Pause" : I("📍") + " Stecknadelstille beginnt"));
     $("pStart").classList.toggle("go", !pin.running);
 
     // Kleine Anzeigen für den jeweils anderen Modus
     let badges = "";
-    if (view !== "timer" && (timer.running || timer.finished)) badges += '<button class="badge" data-go="timer">⏱️ ' + tText + "</button>";
-    if (view !== "pin" && (pin.running || store.pin.finished)) badges += '<button class="badge" data-go="pin">📍 ' + pText + "</button>";
+    if (view !== "timer" && (timer.running || timer.finished)) badges += '<button class="badge" data-go="timer">' + I("⏱️") + " " + tText + "</button>";
+    if (view !== "pin" && (pin.running || store.pin.finished)) badges += '<button class="badge" data-go="pin">' + I("📍") + " " + pText + "</button>";
     if ($("badges").dataset.html !== badges) { $("badges").innerHTML = badges; $("badges").dataset.html = badges; }
 
     document.title = (view === "timer" ? (timer.running ? "▶ " : "") + tText : "📍 " + pText) + " – Klassen-Timer";
@@ -1264,19 +1746,57 @@
   $("pLimitRange").addEventListener("input", (e) => { store.pin.limit = Number(e.target.value); updLimits(); save(); });
   updLimits();
 
+  // Ton am Ende
   function updGong() {
-    $("gongBtn").innerHTML = (store.gong ? "🔔" : "🔕") + ' <span class="hideM">' + (store.gong ? "Gong an" : "Gong aus") + "</span>";
+    const snd = soundById(store.sound);
+    $("gongBtn").innerHTML = I(snd.id === "off" ? "🔕" : "🔔") + '<span class="icoM">' + (snd.id === "off" ? "–" : "♪") + '</span> <span class="hideM">' + snd.name + "</span>";
   }
-  $("gongBtn").addEventListener("click", () => { store.gong = !store.gong; updGong(); save(); if (store.gong) unlockAudio(); });
+  (function buildSoundList() {
+    $("soundList").innerHTML = SOUNDS.map(x =>
+      '<label class="opt"><input type="radio" name="snd" value="' + x.id + '">' +
+      '<span class="txt"><span>' + x.name + "</span><small>" + x.desc + "</small></span>" +
+      (x.play ? '<button type="button" data-play="' + x.id + '">▶ Anhören</button>' : "") + "</label>").join("");
+  })();
+  $("soundList").addEventListener("change", (e) => {
+    if (e.target.name === "snd") { store.sound = e.target.value; updGong(); save(); }
+  });
+  $("soundList").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-play]");
+    if (b) { e.preventDefault(); playSound(b.dataset.play); }
+  });
+  function updVol() { $("volTxt").textContent = store.volume + " %"; }
+  $("volRange").addEventListener("input", (e) => { store.volume = Number(e.target.value); updVol(); save(); });
+  $("volRange").addEventListener("change", () => playSound(store.sound === "off" ? "soft" : store.sound));
+  $("gongBtn").addEventListener("click", () => {
+    unlockAudio();
+    const r = $("soundList").querySelector('input[value="' + soundById(store.sound).id + '"]');
+    if (r) r.checked = true;
+    $("volRange").value = store.volume; updVol();
+    $("soundDlg").showModal();
+  });
+  $("soundClose").addEventListener("click", () => $("soundDlg").close());
   updGong();
 
+  // Design (5–8 / 9–10) und hell/dunkel
   function applyTheme() {
-    body.classList.toggle("tafel", store.theme === "tafel");
-    $("themeBtn").textContent = store.theme === "tafel" ? "📓 Heft" : "🖍️ Tafel";
-    document.querySelector('meta[name="theme-color"]').setAttribute("content", store.theme === "tafel" ? "#24392f" : "#fdfcf7");
+    const modern = store.style === "modern", dark = store.theme === "tafel";
+    body.classList.toggle("modern", modern);
+    body.classList.toggle("tafel", dark);
+    document.querySelectorAll("#styleSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.style === store.style));
+    $("themeBtn").innerHTML = modern
+      ? '<span class="icoM">' + (dark ? "☀" : "☾") + "</span> " + (dark ? "Hell" : "Dunkel")
+      : (dark ? I("📓") + " Heft" : I("🖍️") + " Tafel");
+    $("themeBtn").title = modern ? "Hell oder dunkel" : "Heft (hell) oder Tafel (dunkel)";
+    const color = modern ? (dark ? "#0b0f14" : "#f5f6f8") : (dark ? "#24392f" : "#fdfcf7");
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", color);
+    if (!calib.active) $("pCalib").innerHTML = I("🎯") + " Stille messen";
+    owlState = "";
+    render();
   }
+  function setStyle(st) { store.style = st === "modern" ? "modern" : "kids"; applyTheme(); save(); }
+  $("styleSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-style]"); if (b) setStyle(b.dataset.style); });
   $("themeBtn").addEventListener("click", () => { store.theme = store.theme === "tafel" ? "heft" : "tafel"; applyTheme(); save(); });
-  applyTheme();
+
 
   $("fsBtn").addEventListener("click", toggleFs);
   $("infoBtn").addEventListener("click", () => $("infoDlg").showModal());
@@ -1303,6 +1823,7 @@
     $("sReward").value = store.pin.reward;
     $("sMode").value = store.pin.mode;
     $("sTol").value = String(store.pin.tol);
+    $("sPling").checked = store.pin.pling !== false;
     $("sCollected").textContent = fmt(store.pin.collected, true);
     $("pinDlg").showModal();
   });
@@ -1312,6 +1833,7 @@
     store.pin.reward = $("sReward").value.trim().slice(0, 60);
     store.pin.mode = $("sMode").value === "down" ? "down" : "stop";
     store.pin.tol = Number($("sTol").value) || 2;
+    store.pin.pling = $("sPling").checked;
     if (store.pin.collected < store.pin.goal * 60000) store.pin.finished = false;
     checkGoal();
     save();
@@ -1347,7 +1869,8 @@
         mode: p.mode === "down" ? "down" : "stop",
         tol: [1, 2, 3, 5].includes(Number(p.tol)) ? Number(p.tol) : 2,
         limit: Math.max(3, Math.min(95, Number(p.limit) || 35)),
-        finished: !!p.finished
+        finished: !!p.finished,
+        pling: p.pling !== false
       });
       save();
       $("pinDlg").close("cancel");
@@ -1365,6 +1888,7 @@
     else if (e.key === "r" || e.key === "R") { if (view === "timer") timerReset(); }
     else if (e.key === "f" || e.key === "F") toggleFs();
     else if (e.key === "l" || e.key === "L") ampelToggle();
+    else if (e.key === "d" || e.key === "D") setStyle(store.style === "modern" ? "kids" : "modern");
     else if (e.key === "1") showView("timer");
     else if (e.key === "2") showView("pin");
   });
@@ -1403,6 +1927,7 @@
   // Start
   // =========================================================
   setDuration(timer.total);
+  applyTheme();
   if (store.pin.finished) store.pin.finished = store.pin.collected >= store.pin.goal * 60000;
   render();
   say("Hallo! Tipp mich an.", 4000);
