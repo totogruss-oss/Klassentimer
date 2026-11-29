@@ -17,7 +17,7 @@ Ein Timer für den Unterricht, mit Eule, Lautstärke-Ampel und **Stecknadelstill
 
 ## Geräte-Sync (optional)
 
-Unter „Ziel & Belohnung“ → **Geräte-Sync** lassen sich Mac und iPad über einen zufälligen 10-stelligen Code verbinden. Abgeglichen werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene/eingelöste Gutscheine – nicht Lautstärke-Grenzen, Design oder Ton. Die Daten liegen bei Supabase (Rechenzentrum Frankfurt); Zugriff nur über zwei Datenbankfunktionen (`kt_get`, `kt_put`), die Tabelle selbst ist gesperrt. Ohne Internet läuft alles weiter und wird später abgeglichen. Hinweis: Kostenlose Supabase-Projekte werden nach 7 Tagen ohne Nutzung pausiert und müssen dann im Supabase-Dashboard mit „Restore“ wieder gestartet werden.
+Der Geräte-Sync ist standardmäßig **verborgen**; die App nimmt dann keinerlei Verbindung nach außen auf. Freischalten: Hilfe (ℹ️) öffnen und 5× schnell auf die Versionsnummer tippen (erneut 5× = wieder verbergen). Danach lassen sich unter „Ziel & Belohnung“ → **Geräte-Sync** Mac und iPad über einen zufälligen 10-stelligen Code verbinden. Abgeglichen werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene/eingelöste Gutscheine – nicht Lautstärke-Grenzen, Design oder Ton. Die Daten liegen bei Supabase (Rechenzentrum Frankfurt); Zugriff nur über zwei Datenbankfunktionen (`kt_get`, `kt_put`), die Tabelle selbst ist gesperrt. Ohne Internet läuft alles weiter und wird später abgeglichen. Hinweis: Kostenlose Supabase-Projekte werden nach 7 Tagen ohne Nutzung pausiert und müssen dann im Supabase-Dashboard mit „Restore“ wieder gestartet werden.
 
 ## Datenschutz
 
