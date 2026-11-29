@@ -15,9 +15,13 @@ Ein Timer für den Unterricht, mit Eule, Lautstärke-Ampel und **Stecknadelstill
   - **Chrome/Edge:** Installieren-Symbol in der Adressleiste
 - Funktioniert nach dem ersten Aufruf auch offline.
 
+## Geräte-Sync (optional)
+
+Unter „Ziel & Belohnung“ → **Geräte-Sync** lassen sich Mac und iPad über einen zufälligen 10-stelligen Code verbinden. Abgeglichen werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene/eingelöste Gutscheine – nicht Lautstärke-Grenzen, Design oder Ton. Die Daten liegen bei Supabase (Rechenzentrum Frankfurt); Zugriff nur über zwei Datenbankfunktionen (`kt_get`, `kt_put`), die Tabelle selbst ist gesperrt. Ohne Internet läuft alles weiter und wird später abgeglichen. Hinweis: Kostenlose Supabase-Projekte werden nach 7 Tagen ohne Nutzung pausiert und müssen dann im Supabase-Dashboard mit „Restore“ wieder gestartet werden.
+
 ## Datenschutz
 
-Keine Konten, keine Werbung, keine Tracker, keine externen Dienste.
+Keine Konten, keine Werbung, keine Tracker. Externe Dienste nur, wenn der Geräte-Sync eingeschaltet ist (siehe oben).
 Das Mikrofon misst nur die Lautstärke. Es wird nichts aufgenommen, gespeichert oder übertragen.
 Auf dem Gerät gespeichert werden nur die gesammelte Stecknadel-Zeit, das Ziel, der Belohnungstext und die Einstellungen. Es werden keine Namen gespeichert.
 

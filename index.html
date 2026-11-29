@@ -549,6 +549,13 @@
   .voucher small { display: block; font-family: system-ui, sans-serif; font-size: 13px; color: var(--muted); }
   .count { display: inline-block; min-width: 1.5em; padding: 0 .35em; margin-left: 4px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-family: var(--digits); font-size: .8em; text-align: center; }
   .count:empty { display: none; }
+  #syncCode { font-family: var(--digits); font-size: clamp(28px, 6vw, 44px); font-weight: 800; letter-spacing: .08em; text-align: center; margin: 8px 0; user-select: all; -webkit-user-select: all; }
+  #syncIn { font-family: var(--digits); font-size: 22px; letter-spacing: .08em; text-transform: uppercase; width: 14em; max-width: 100%; }
+  .syncState { font-family: system-ui, -apple-system, sans-serif; font-size: 15px; color: var(--muted); }
+  .syncState.ok { color: var(--ok); }
+  .syncState.err { color: var(--warn); }
+  #syncOn, #syncOff { display: none; }
+  body.sync-on #syncOn, body:not(.sync-on) #syncOff { display: block; }
   #rewardCard p { font-size: clamp(18px, 3.6vh, 40px); margin: 1.5vh 0; }
   #rewardText { font-size: clamp(22px, 5vh, 56px); font-weight: 700; color: var(--accent); min-height: 1.25em; }
   #rewardText.spinning { opacity: .55; }
@@ -955,6 +962,9 @@
     <div class="row"><label>Gesammelte Zeit</label>
       <span id="sCollected" style="font-family:var(--digits)">00:00</span>
       <button type="button" id="sResetAcc">Auf 0 setzen</button></div>
+    <div class="row"><label>Geräte-Sync</label>
+      <span class="syncState" id="syncRowState">aus</span>
+      <button type="button" id="syncSetup">☁︎ Einrichten …</button></div>
     <div class="row"><label>Sicherung</label>
       <button type="button" id="sExport">💾 Sichern</button>
       <button type="button" id="sImport">📂 Laden</button>
@@ -983,6 +993,30 @@
   <div class="dlgBtns"><button class="primary" id="vClose">Schließen</button></div>
 </dialog>
 
+<!-- ================= Geräte-Sync ================= -->
+<dialog id="syncDlg">
+  <h2>☁︎ Geräte-Sync</h2>
+  <p>Gleicht Stecknadel-Zeit, aufgehobene Gutscheine, Ziel und Gutschein-Listen zwischen Mac und iPad ab. Lautstärke-Grenzen, Design und Ton bleiben pro Gerät.</p>
+  <div id="syncOff">
+    <p><strong>Erstes Gerät:</strong> Code erzeugen und auf dem zweiten Gerät eingeben.</p>
+    <div class="dlgBtns" style="justify-content:flex-start"><button class="primary" id="syncNew">Neuen Sync-Code erzeugen</button></div>
+    <p><strong>Weiteres Gerät:</strong> Code vom ersten Gerät eingeben. Die Daten des ersten Geräts werden übernommen.</p>
+    <div class="row"><input type="text" id="syncIn" maxlength="14" placeholder="XXXX-XXX-XXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button id="syncJoin">Verbinden</button></div>
+  </div>
+  <div id="syncOn">
+    <p>Sync-Code dieser Stammgruppe (auf dem anderen Gerät eingeben):</p>
+    <div id="syncCode">–</div>
+    <p class="syncState" id="syncDlgState"></p>
+    <div class="dlgBtns" style="justify-content:flex-start">
+      <button id="syncNowBtn">Jetzt abgleichen</button>
+      <button id="syncLeave">Sync auf diesem Gerät beenden</button>
+    </div>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">Datenschutz: Gespeichert werden nur Zahlen, Ziel und Gutschein-Texte – keine Namen, keine Tonaufnahmen. Die Daten liegen bei Supabase in einem Rechenzentrum in Frankfurt. Wer den Code kennt, kann die Daten sehen und ändern – also nicht öffentlich zeigen. Ohne Internet läuft alles weiter und wird später abgeglichen.</p>
+  <div class="dlgBtns"><button class="primary" id="syncClose">Schließen</button></div>
+</dialog>
+
 <!-- ================= Info ================= -->
 <dialog id="infoDlg">
   <h2><span class="ico">ℹ️</span> Klassen-Timer</h2>
@@ -992,8 +1026,8 @@
   <p><strong>Design:</strong> „5–8“ mit Eule und Karopapier, „9–10“ schlicht und modern. Beide gibt es hell und dunkel.</p>
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
   <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
-  <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.</p>
-  <p style="color:var(--muted);font-size:14px">Version 2.6</p>
+  <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen. Nur wenn der Geräte-Sync eingeschaltet ist („Ziel &amp; Belohnung“ → Geräte-Sync), werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene Gutscheine zusätzlich bei Supabase (Rechenzentrum Frankfurt) gespeichert – über einen zufälligen Code, ohne Konto.</p>
+  <p style="color:var(--muted);font-size:14px">Version 2.7</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -1392,6 +1426,7 @@
   function pinAdjust(deltaMs) {
     if (store.pin.finished && deltaMs > 0) return;
     store.pin.collected = Math.max(0, store.pin.collected + deltaMs);
+    touchC();
     store.pin.finished = false;
     checkGoal();
     save();
@@ -1400,6 +1435,7 @@
   function pinNewRound() {
     store.pin.collected = 0;
     store.pin.finished = false;
+    touchC();
     body.classList.remove("show-reward");
     save();
     say("Neue Runde!");
@@ -1410,6 +1446,7 @@
     if (!store.pin.finished && store.pin.collected >= goalMs) {
       store.pin.collected = goalMs;
       store.pin.finished = true;
+      touchC();
       pin.running = false;
       pin.loud = false;
       save();
@@ -1532,7 +1569,8 @@
   }
   function decide(keep) {
     if (keep) {
-      store.pin.vouchers = (store.pin.vouchers || []).concat([{ t: wheel.pick, d: new Date().toISOString() }]).slice(-30);
+      store.pin.vouchers = (store.pin.vouchers || []).concat([{ id: newId(), t: wheel.pick, d: new Date().toISOString(), r: 0 }]);
+      trimVouchers();
       $("rewardDone").textContent = "Aufgehoben! Ihr findet den Gutschein unter „Gutscheine“.";
     } else {
       $("rewardDone").textContent = "Viel Spaß beim Einlösen!";
@@ -1544,19 +1582,20 @@
   }
 
   // ---------- Aufgehobene Gutscheine ----------
+  function openVouchers() { return (store.pin.vouchers || []).filter(v => !v.r); }
   function updVouchers() {
-    const n = (store.pin.vouchers || []).length;
+    const n = openVouchers().length;
     $("vCount").textContent = n ? String(n) : "";
   }
   function renderVouchers() {
-    const list = store.pin.vouchers || [];
+    const list = openVouchers();
     const box = $("vList");
     box.innerHTML = "";
     if (!list.length) {
       box.innerHTML = '<p>Noch keine Gutscheine aufgehoben. Nach dem Glücksrad könnt ihr einen Gutschein „für später aufheben“.</p>';
       return;
     }
-    list.forEach((v, i) => {
+    list.forEach((v) => {
       const row = document.createElement("div");
       row.className = "voucher";
       const txt = document.createElement("span");
@@ -1571,7 +1610,7 @@
       btn.innerHTML = I("✅") + " Einlösen";
       btn.addEventListener("click", () => {
         if (!confirm("Gutschein „" + v.t + "“ jetzt einlösen?")) return;
-        store.pin.vouchers.splice(i, 1);
+        v.r = Date.now();   // als eingelöst markieren (damit auch das andere Gerät es erfährt)
         save(); updVouchers(); renderVouchers();
         pling(1); confettiBurst(80);
       });
@@ -1591,8 +1630,8 @@
     if (!pin.loud && pin.overSince && now - pin.overSince >= store.pin.tol * 1000) { pin.loud = true; say("Zu laut!"); }
     if (pin.loud && pin.underSince && now - pin.underSince >= 1000) { pin.loud = false; say("Psst … weiter so!"); }
 
-    if (!pin.loud) store.pin.collected += dt;
-    else if (store.pin.mode === "down") store.pin.collected = Math.max(0, store.pin.collected - dt);
+    if (!pin.loud) { store.pin.collected += dt; touchC(); }
+    else if (store.pin.mode === "down") { store.pin.collected = Math.max(0, store.pin.collected - dt); touchC(); }
 
     checkGoal();
     if (now - pin.saveAt > 3000) { save(); pin.saveAt = now; }
@@ -2113,14 +2152,15 @@
     store.pin.mode = $("sMode").value === "down" ? "down" : "stop";
     store.pin.tol = Number($("sTol").value) || 2;
     store.pin.pling = $("sPling").checked;
-    if (store.pin.collected < store.pin.goal * 60000) store.pin.finished = false;
+    touchS();
+    if (store.pin.collected < store.pin.goal * 60000) { store.pin.finished = false; touchC(); }
     checkGoal();
     save();
     render();
   });
   $("sResetAcc").addEventListener("click", () => {
     if (confirm("Gesammelte Stecknadel-Zeit wirklich auf 0 setzen?")) {
-      store.pin.collected = 0; store.pin.finished = false; save();
+      store.pin.collected = 0; store.pin.finished = false; touchC(); save();
       $("sCollected").textContent = "00:00"; render();
     }
   });
@@ -2147,7 +2187,7 @@
         reward: String(p.reward || "").slice(0, 600),
         big: String(p.big || "").slice(0, 300),
         bigMin: Math.max(1, Math.min(600, Number(p.bigMin) || 30)),
-        vouchers: Array.isArray(p.vouchers) ? p.vouchers.filter(v => v && typeof v.t === "string").slice(-30).map(v => ({ t: v.t.slice(0, 120), d: String(v.d || "") })) : [],
+        vouchers: cleanVouchers(p.vouchers),
         reflect: p.reflect !== false,
         mode: p.mode === "down" ? "down" : "stop",
         tol: [1, 2, 3, 5].includes(Number(p.tol)) ? Number(p.tol) : 2,
@@ -2155,6 +2195,7 @@
         finished: !!p.finished,
         pling: p.pling !== false
       });
+      touchS(); touchC();
       save();
       $("pinDlg").close("cancel");
       $("pLimitRange").value = store.pin.limit; updLimits();
@@ -2162,6 +2203,222 @@
       alert("Sicherung geladen.");
     } catch (err) { alert("Diese Datei ist keine gültige Klassen-Timer-Sicherung."); }
   });
+
+  // =========================================================
+  // Geräte-Sync (Supabase, Frankfurt). Nur Zahlen, Ziel, Gutschein-Texte – keine Namen.
+  // Zugriff nur über zwei Funktionen (kt_get / kt_put); die Tabelle selbst ist gesperrt.
+  // =========================================================
+  const SYNC_URL = "https://xgmilekholdspwouevqb.supabase.co/rest/v1/rpc/";
+  const SYNC_KEY = "sb_publishable_9iV3RtP4YMYYtkUqe6mdKw_OuKCLPQ4";
+  const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // ohne 0/O, 1/I/L
+  const sync = { busy: false, lastPushed: "", lastPush: 0, lastPull: 0, state: "", okAt: 0 };
+  if (!store.sync || typeof store.sync !== "object") store.sync = { code: "", rev: 0 };
+
+  function newId() {
+    const a = new Uint32Array(2);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return a[0].toString(36) + a[1].toString(36);
+  }
+  function touchC() { store.pin.cAt = Date.now(); }
+  function touchS() { store.pin.sAt = Date.now(); }
+  function cleanVouchers(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(v => v && typeof v.t === "string").map(v => ({
+      id: typeof v.id === "string" && v.id ? v.id.slice(0, 24) : newId(),
+      t: v.t.slice(0, 120), d: String(v.d || ""), r: Number(v.r) || 0
+    }));
+  }
+  // höchstens 60 Einträge; eingelöste zuerst entfernen
+  function trimVouchers() {
+    let v = store.pin.vouchers || [];
+    while (v.length > 60) {
+      const i = v.findIndex(x => x.r);
+      v.splice(i >= 0 ? i : 0, 1);
+    }
+    store.pin.vouchers = v;
+  }
+  store.pin.vouchers = cleanVouchers(store.pin.vouchers);
+
+  function canon(o) {
+    if (Array.isArray(o)) return "[" + o.map(canon).join(",") + "]";
+    if (o && typeof o === "object") return "{" + Object.keys(o).sort().map(k => JSON.stringify(k) + ":" + canon(o[k])).join(",") + "}";
+    return JSON.stringify(o);
+  }
+  function fmtCode(c) { return c.slice(0, 4) + "-" + c.slice(4, 7) + "-" + c.slice(7); }
+  function normCode(t) { return String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function makeCode() {
+    const a = new Uint32Array(10);
+    crypto.getRandomValues(a);
+    return Array.from(a, x => CODE_CHARS[x % CODE_CHARS.length]).join("");
+  }
+
+  function syncPayload() {
+    const P = store.pin;
+    return {
+      v: 1,
+      sAt: P.sAt || 0,
+      s: { goal: P.goal, reward: P.reward, big: P.big, bigMin: P.bigMin, mode: P.mode, tol: P.tol, pling: P.pling !== false, reflect: P.reflect !== false },
+      cAt: P.cAt || 0,
+      c: { collected: Math.round(P.collected), finished: !!P.finished },
+      vouchers: (P.vouchers || []).map(v => ({ id: v.id, t: v.t, d: v.d, r: v.r || 0 }))
+    };
+  }
+  // Fremden Stand einarbeiten: jüngere Einstellungen/Zeit gewinnen, Gutscheine werden vereinigt
+  function mergeRemote(R) {
+    if (!R || R.v !== 1) return;
+    const P = store.pin;
+    if ((Number(R.sAt) || 0) > (P.sAt || 0) && R.s) {
+      const x = R.s;
+      P.goal = Math.max(1, Math.min(600, Number(x.goal) || P.goal));
+      P.reward = String(x.reward ?? P.reward).slice(0, 600);
+      P.big = String(x.big ?? P.big).slice(0, 300);
+      P.bigMin = Math.max(1, Math.min(600, Number(x.bigMin) || P.bigMin));
+      P.mode = x.mode === "down" ? "down" : "stop";
+      P.tol = [1, 2, 3, 5].includes(Number(x.tol)) ? Number(x.tol) : P.tol;
+      P.pling = x.pling !== false;
+      P.reflect = x.reflect !== false;
+      P.sAt = Number(R.sAt);
+    }
+    // Läuft hier gerade die Stecknadelstille, zählt die Zeit dieses Geräts.
+    if ((Number(R.cAt) || 0) > (P.cAt || 0) && R.c && !pin.running) {
+      P.collected = Math.max(0, Math.min(P.goal * 60000, Number(R.c.collected) || 0));
+      P.finished = !!R.c.finished;
+      P.cAt = Number(R.cAt);
+      if (!P.finished) body.classList.remove("show-reward");
+    }
+    const mine = new Map((P.vouchers || []).map(v => [v.id, v]));
+    cleanVouchers(R.vouchers).forEach(v => {
+      const m = mine.get(v.id);
+      if (!m) { mine.set(v.id, v); return; }
+      if (v.r && (!m.r || v.r < m.r)) m.r = v.r;
+    });
+    P.vouchers = Array.from(mine.values()).sort((a, b) => String(a.d).localeCompare(String(b.d)));
+    trimVouchers();
+    save();
+    updVouchers();
+    if ($("vDlg").open) renderVouchers();
+    render();
+  }
+
+  async function rpc(fn, args) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const r = await fetch(SYNC_URL + fn, {
+        method: "POST",
+        headers: { "apikey": SYNC_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify(args),
+        signal: ctrl.signal
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+
+  async function syncNow() {
+    const code = store.sync.code;
+    if (!code || sync.busy) return;
+    sync.busy = true;
+    setSyncState("busy");
+    try {
+      for (let i = 0; i < 4; i++) {
+        const local = syncPayload();
+        const res = await rpc("kt_put", { p_code: code, p_data: local, p_base_rev: store.sync.rev || 0 });
+        if (res && res.ok) {
+          store.sync.rev = res.rev;
+          sync.lastPushed = canon(local);
+          break;
+        }
+        // Konflikt: anderes Gerät war schneller → zusammenführen und erneut schreiben
+        if (res && res.data) mergeRemote(res.data);
+        store.sync.rev = (res && res.rev) || 0;
+      }
+      sync.lastPush = sync.lastPull = Date.now();
+      sync.okAt = Date.now();
+      save();
+      setSyncState("ok");
+    } catch (e) {
+      setSyncState("err");
+    } finally {
+      sync.busy = false;
+    }
+  }
+  // Nur nachsehen, ob es Neues gibt (ohne zu schreiben)
+  async function syncPull() {
+    const code = store.sync.code;
+    if (!code || sync.busy) return;
+    sync.lastPull = Date.now();
+    try {
+      const g = await rpc("kt_get", { p_code: code });
+      if (g && g.rev !== store.sync.rev) { await syncNow(); return; }
+      sync.okAt = Date.now();
+      setSyncState("ok");
+    } catch (e) { setSyncState("err"); }
+  }
+
+  function setSyncState(st) {
+    sync.state = st;
+    body.classList.toggle("sync-on", !!store.sync.code);
+    let txt = "aus", cls = "";
+    if (store.sync.code) {
+      if (st === "busy") txt = "gleicht ab …";
+      else if (st === "err") { txt = "keine Verbindung – wird später nachgeholt (Internet aus oder Server pausiert)"; cls = "err"; }
+      else if (sync.okAt) { txt = "abgeglichen um " + new Date(sync.okAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr"; cls = "ok"; }
+      else txt = "an";
+    }
+    [$("syncRowState"), $("syncDlgState")].forEach(el => { el.textContent = txt; el.className = "syncState " + cls; });
+    $("syncCode").textContent = store.sync.code ? fmtCode(store.sync.code) : "–";
+  }
+
+  // Regelmäßig: Änderungen schicken (während der Stecknadelstille höchstens alle 30 s), sonst alle 30 s nachsehen
+  setInterval(() => {
+    if (!store.sync.code || document.visibilityState !== "visible" || sync.busy) return;
+    const now = Date.now();
+    const dirty = canon(syncPayload()) !== sync.lastPushed;
+    if (dirty && (!pin.running || now - sync.lastPush > 30000)) syncNow();
+    else if (!dirty && now - sync.lastPull > 30000) syncPull();
+  }, 4000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && store.sync.code) syncNow(); });
+  window.addEventListener("online", () => { if (store.sync.code) syncNow(); });
+
+  $("syncSetup").addEventListener("click", () => { setSyncState(sync.state); $("syncDlg").showModal(); });
+  $("syncClose").addEventListener("click", () => $("syncDlg").close());
+  $("syncNew").addEventListener("click", () => {
+    store.sync = { code: makeCode(), rev: 0 };
+    touchS(); touchC();
+    save();
+    setSyncState("");
+    syncNow();
+  });
+  $("syncJoin").addEventListener("click", async () => {
+    const code = normCode($("syncIn").value);
+    if (code.length !== 10) { alert("Der Sync-Code hat 10 Zeichen, z. B. ABCD-EFG-HJK."); return; }
+    try {
+      const g = await rpc("kt_get", { p_code: code });
+      if (!g) { alert("Zu diesem Code gibt es noch keine Daten. Bitte den Code prüfen."); return; }
+      store.sync = { code: code, rev: 0 };
+      // Die Daten des ersten Geräts gewinnen; aufgehobene Gutscheine beider Geräte bleiben erhalten.
+      store.pin.sAt = 0; store.pin.cAt = 0;
+      mergeRemote(g.data);
+      store.sync.rev = g.rev;
+      sync.lastPushed = "";
+      save();
+      $("syncIn").value = "";
+      setSyncState("");
+      // Den Dialog „Ziel & Belohnung“ darunter ohne Speichern schließen, sonst würden alte Werte die übernommenen überschreiben
+      if ($("pinDlg").open) $("pinDlg").close("cancel");
+      syncNow();
+    } catch (e) { alert("Keine Verbindung zum Sync-Server. Bitte Internet prüfen und erneut versuchen."); }
+  });
+  $("syncNowBtn").addEventListener("click", () => syncNow());
+  $("syncLeave").addEventListener("click", () => {
+    if (!confirm("Sync auf diesem Gerät beenden? Die Daten bleiben auf diesem Gerät erhalten; das andere Gerät gleicht weiter mit dem Server ab.")) return;
+    store.sync = { code: "", rev: 0 };
+    save();
+    setSyncState("");
+  });
+  setSyncState("");
+  if (store.sync.code) setTimeout(syncNow, 1500);
 
   // Tastatur
   document.addEventListener("keydown", (e) => {
