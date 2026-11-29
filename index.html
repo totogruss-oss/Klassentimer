@@ -555,6 +555,9 @@
   .syncState.ok { color: var(--ok); }
   .syncState.err { color: var(--warn); }
   #syncOn, #syncOff { display: none; }
+  /* Geräte-Sync ist nur auf freigeschalteten Geräten sichtbar (5× auf die Versionsnummer tippen) */
+  body:not(.sync-unlocked) .syncOnly { display: none !important; }
+  #verTxt { cursor: default; }
   body.sync-on #syncOn, body:not(.sync-on) #syncOff { display: block; }
   #rewardCard p { font-size: clamp(18px, 3.6vh, 40px); margin: 1.5vh 0; }
   #rewardText { font-size: clamp(22px, 5vh, 56px); font-weight: 700; color: var(--accent); min-height: 1.25em; }
@@ -962,7 +965,7 @@
     <div class="row"><label>Gesammelte Zeit</label>
       <span id="sCollected" style="font-family:var(--digits)">00:00</span>
       <button type="button" id="sResetAcc">Auf 0 setzen</button></div>
-    <div class="row"><label>Geräte-Sync</label>
+    <div class="row syncOnly"><label>Geräte-Sync</label>
       <span class="syncState" id="syncRowState">aus</span>
       <button type="button" id="syncSetup">☁︎ Einrichten …</button></div>
     <div class="row"><label>Sicherung</label>
@@ -1026,8 +1029,8 @@
   <p><strong>Design:</strong> „5–8“ mit Eule und Karopapier, „9–10“ schlicht und modern. Beide gibt es hell und dunkel.</p>
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
   <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
-  <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen. Nur wenn der Geräte-Sync eingeschaltet ist („Ziel &amp; Belohnung“ → Geräte-Sync), werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene Gutscheine zusätzlich bei Supabase (Rechenzentrum Frankfurt) gespeichert – über einen zufälligen Code, ohne Konto.</p>
-  <p style="color:var(--muted);font-size:14px">Version 2.7</p>
+  <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.<span class="syncOnly"> Nur wenn der Geräte-Sync eingeschaltet ist („Ziel &amp; Belohnung“ → Geräte-Sync), werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene Gutscheine zusätzlich bei Supabase (Rechenzentrum Frankfurt) gespeichert – über einen zufälligen Code, ohne Konto.</span></p>
+  <p style="color:var(--muted);font-size:14px" id="verTxt">Version 2.8</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -2359,6 +2362,7 @@
   function setSyncState(st) {
     sync.state = st;
     body.classList.toggle("sync-on", !!store.sync.code);
+    applySyncUnlock();
     let txt = "aus", cls = "";
     if (store.sync.code) {
       if (st === "busy") txt = "gleicht ab …";
@@ -2419,6 +2423,22 @@
   });
   setSyncState("");
   if (store.sync.code) setTimeout(syncNow, 1500);
+
+  // Freischalten / Verbergen: 5× schnell auf die Versionsnummer in der Hilfe tippen
+  function applySyncUnlock() { body.classList.toggle("sync-unlocked", !!store.syncUnlocked || !!store.sync.code); }
+  let verTaps = [];
+  $("verTxt").addEventListener("click", () => {
+    const now = Date.now();
+    verTaps = verTaps.filter(t => now - t < 3000).concat(now);
+    if (verTaps.length < 5) return;
+    verTaps = [];
+    if (store.sync.code) { alert("Der Geräte-Sync ist auf diesem Gerät eingerichtet. Zum Verbergen zuerst unter „Ziel & Belohnung“ → Geräte-Sync den Sync beenden."); return; }
+    store.syncUnlocked = !store.syncUnlocked;
+    save();
+    applySyncUnlock();
+    alert(store.syncUnlocked ? "Geräte-Sync freigeschaltet. Er steht jetzt unter „Ziel & Belohnung“." : "Geräte-Sync wieder verborgen.");
+  });
+  applySyncUnlock();
 
   // Tastatur
   document.addEventListener("keydown", (e) => {
