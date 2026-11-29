@@ -48,7 +48,7 @@ final class BuddyView: NSView {
         shadow.shadowBlurRadius = 5
         imageView.shadow = shadow
         addSubview(imageView)
-        toolTip = "Klassen-Timer zeigen (Klick) · verschieben (ziehen) · Menü (Rechtsklick)"
+        toolTip = "Klassen-Timer zeigen (Klick) · verschieben (ziehen) · Menü und Beenden (Rechtsklick)"
     }
 
     required init?(coder: NSCoder) { return nil }
@@ -158,6 +158,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     var buddyView: BuddyView!
     var buddyTimer: Timer?
     var pinnedFront = false
+    var timerRunning = false      // meldet die Web-App: läuft ein Timer oder die Stecknadelstille?
+    var userHidden = false        // bewusst über die Menüleisten-Eule versteckt → keine Rand-Eule
     var clickMonitor: Any?
     var lastBuddyState: Bool?
 
@@ -281,6 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     func showWindow() {
+        userHidden = false
         activateApp()
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(webView)
@@ -318,15 +321,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     @objc func toggleWindow() {
         if window.isVisible && window.isOnActiveSpace {
+            userHidden = true
             window.orderOut(nil)
+            scheduleBuddyUpdate()
         } else {
             showWindow()
         }
     }
 
+    /// Roter Knopf = Klassen-Timer beenden. Läuft gerade etwas, wird vorher nachgefragt.
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        sender.orderOut(nil)   // Schließen versteckt nur; Beenden über Menü oder ⌘Q
+        quitApp(nil)
         return false
+    }
+
+    @objc func quitApp(_ sender: Any?) {
+        if timerRunning {
+            activateApp()
+            let alert = NSAlert()
+            alert.messageText = "Klassen-Timer beenden?"
+            alert.informativeText = "Es läuft gerade ein Timer oder die Stecknadelstille. Gesammelte Stecknadel-Zeit bleibt gespeichert."
+            alert.addButton(withTitle: "Beenden")
+            alert.addButton(withTitle: "Abbrechen")
+            if alert.runModal() != .alertFirstButtonReturn { return }
+        }
+        log("Beendet")
+        buddy?.orderOut(nil)
+        NSApp.terminate(nil)
     }
 
     /// Ohne Dock-Symbol (Zubehör-App) darf das Fenster auch über Vollbild-Apps erscheinen.
@@ -462,7 +483,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
 
     func updateBuddy() {
         guard let buddy = buddy else { return }
-        let want = showBuddy && !pinnedFront && !timerIsVisible()
+        let want = showBuddy && !userHidden && !pinnedFront && !timerIsVisible()
         if want != lastBuddyState {
             lastBuddyState = want
             log("Eule \(want ? "zeigen" : "verstecken"): Timer sichtbar=\(window.isVisible), "
@@ -577,7 +598,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let logItem = NSMenuItem(title: "Protokoll anzeigen (für Fehlersuche)", action: #selector(showLog), keyEquivalent: "")
         logItem.target = self
         menu.addItem(logItem)
-        menu.addItem(NSMenuItem(title: "Klassen-Timer beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: ""))
+        menu.addItem(.separator())
+        let quit = NSMenuItem(title: "Klassen-Timer beenden", action: #selector(quitApp(_:)), keyEquivalent: "")
+        quit.target = self
+        menu.addItem(quit)
         return menu
     }
 
@@ -600,7 +624,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         appMenu.addItem(NSMenuItem(title: "Über Klassen-Timer", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""))
         appMenu.addItem(.separator())
         appMenu.addItem(NSMenuItem(title: "Klassen-Timer ausblenden", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
-        appMenu.addItem(NSMenuItem(title: "Klassen-Timer beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        let quit = NSMenuItem(title: "Klassen-Timer beenden", action: #selector(quitApp(_:)), keyEquivalent: "q")
+        quit.target = self
+        appMenu.addItem(quit)
         appItem.submenu = appMenu
         main.addItem(appItem)
 
@@ -623,8 +649,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         win.addItem(pos)
         win.addItem(.separator())
         win.addItem(NSMenuItem(title: "Minimieren", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))
-        let close = NSMenuItem(title: "Fenster schließen", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        win.addItem(close)
+        let hide = NSMenuItem(title: "Timer verstecken", action: #selector(toggleWindow), keyEquivalent: "w")
+        hide.target = self
+        win.addItem(hide)
         let reload = NSMenuItem(title: "Neu laden", action: #selector(reloadPage), keyEquivalent: "r")
         reload.keyEquivalentModifierMask = [.command, .shift]
         reload.target = self
@@ -656,7 +683,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         case "fullscreen":
             toggleBig()
         case "running":
-            setKeepAwake(body["value"] as? Bool ?? false)
+            timerRunning = body["value"] as? Bool ?? false
+            setKeepAwake(timerRunning)
         default:
             break
         }
