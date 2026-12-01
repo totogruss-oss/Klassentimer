@@ -11,6 +11,12 @@ import WebKit
 import QuartzCore
 
 let remoteURL = URL(string: "https://totogruss-oss.github.io/Klassentimer/?app=mac")!
+// Updates der Mac-Hülle: immer aus dem neuesten Release (normale Download-Links, keine GitHub-API,
+// damit viele Geräte im selben Schulnetz nicht an Abfrage-Grenzen stoßen)
+let updateBase = "https://github.com/totogruss-oss/Klassentimer/releases/latest/download/"
+let releasesPage = URL(string: "https://github.com/totogruss-oss/Klassentimer/releases/latest")!
+
+struct UpdateError: Error { let text: String; init(_ t: String) { text = t } }
 
 final class TimerPanel: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -228,6 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         applyWindowBehavior()
         showWindow()
         scheduleBuddyUpdate()
+        scheduleUpdateChecks()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -609,6 +616,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let reload = NSMenuItem(title: "Neu laden", action: #selector(reloadPage), keyEquivalent: "")
         reload.target = self
         menu.addItem(reload)
+        let upd = NSMenuItem(title: "Nach Updates suchen …", action: #selector(checkForUpdatesFromMenu), keyEquivalent: "")
+        upd.target = self
+        menu.addItem(upd)
         let logItem = NSMenuItem(title: "Protokoll anzeigen (für Fehlersuche)", action: #selector(showLog), keyEquivalent: "")
         logItem.target = self
         menu.addItem(logItem)
@@ -636,6 +646,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
         appMenu.addItem(NSMenuItem(title: "Über Klassen-Timer", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""))
+        let upd = NSMenuItem(title: "Nach Updates suchen …", action: #selector(checkForUpdatesFromMenu), keyEquivalent: "")
+        upd.target = self
+        appMenu.addItem(upd)
         appMenu.addItem(.separator())
         appMenu.addItem(NSMenuItem(title: "Klassen-Timer ausblenden", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
         let quit = NSMenuItem(title: "Klassen-Timer beenden", action: #selector(quitApp(_:)), keyEquivalent: "q")
@@ -687,6 +700,180 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         guard let opts = optionsMenu else { return }
         opts.removeAllItems()
         optionItems().forEach { opts.addItem($0) }
+    }
+
+    // MARK: Updates der Mac-App
+
+    var updating = false
+    var updateTimer: Timer?
+
+    /// Stand der Mac-Hülle (zählt beim Bauen automatisch die Änderungen im Ordner mac/)
+    var shellVersion: Int {
+        Int(Bundle.main.object(forInfoDictionaryKey: "KTShellVersion") as? String ?? "") ?? 0
+    }
+
+    /// Kurz nach dem Start und danach stündlich nachsehen; gefragt wird höchstens einmal am Tag.
+    func scheduleUpdateChecks() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.checkForUpdates(manual: false) }
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
+            self?.checkForUpdates(manual: false)
+        }
+    }
+
+    @objc func checkForUpdatesFromMenu() { checkForUpdates(manual: true) }
+
+    func checkForUpdates(manual: Bool) {
+        guard !updating else { return }
+        if !manual {
+            if timerRunning { return }
+            if let last = defaults.object(forKey: "updateLastPrompt") as? Date,
+               Date().timeIntervalSince(last) < 20 * 3600 { return }
+        }
+        guard let url = URL(string: updateBase + "version.json") else { return }
+        let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        URLSession.shared.dataTask(with: req) { [weak self] data, response, _ in
+            var remote: Int?
+            if (response as? HTTPURLResponse)?.statusCode == 200, let data = data,
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                remote = (json["shell"] as? NSNumber)?.intValue
+            }
+            DispatchQueue.main.async { self?.handleUpdateInfo(remote, manual: manual) }
+        }.resume()
+    }
+
+    func handleUpdateInfo(_ remote: Int?, manual: Bool) {
+        guard let remote = remote else {
+            log("Update-Prüfung: keine Angabe erhalten")
+            if manual { infoAlert("Keine Verbindung", "Ob es eine neue Version gibt, konnte gerade nicht geprüft werden. Besteht eine Internetverbindung?") }
+            return
+        }
+        log("Update-Prüfung: installiert \(shellVersion), verfügbar \(remote)")
+        guard remote > shellVersion else {
+            if manual { infoAlert("Alles aktuell", "Du hast die neueste Version des Klassen-Timers.") }
+            return
+        }
+        if !manual && timerRunning { return }
+        defaults.set(Date(), forKey: "updateLastPrompt")
+        activateApp()
+        let alert = NSAlert()
+        alert.messageText = "Neue Version des Klassen-Timers"
+        alert.informativeText = "Für die Mac-App gibt es eine neue Version. Jetzt aktualisieren?\n\n"
+            + "Das dauert nur ein paar Sekunden, danach startet der Klassen-Timer neu. "
+            + "Gesammelte Stecknadel-Zeit, Gutscheine und Einstellungen bleiben erhalten."
+            + (timerRunning ? "\n\nAchtung: Ein gerade laufender Timer wird dabei beendet." : "")
+        alert.addButton(withTitle: "Jetzt aktualisieren")
+        alert.addButton(withTitle: "Später")
+        if alert.runModal() == .alertFirstButtonReturn { installUpdate(expected: remote) }
+    }
+
+    func infoAlert(_ title: String, _ text: String) {
+        activateApp()
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+
+    /// Kann nicht selbst aktualisiert werden → Download-Seite anbieten.
+    func updateFallback(_ reason: String) {
+        updating = false
+        log("Update nicht möglich: \(reason)")
+        activateApp()
+        let alert = NSAlert()
+        alert.messageText = "Update bitte von Hand installieren"
+        alert.informativeText = reason + "\n\nAuf der Download-Seite die Datei „Klassen-Timer-Mac.zip“ laden, entpacken "
+            + "und „Klassen-Timer.app“ in den Ordner Programme ziehen."
+        alert.addButton(withTitle: "Download-Seite öffnen")
+        alert.addButton(withTitle: "Abbrechen")
+        if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(releasesPage) }
+    }
+
+    @discardableResult
+    func runTool(_ path: String, _ args: [String]) throws -> Int32 {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: path)
+        p.arguments = args
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        try p.run()
+        p.waitUntilExit()
+        return p.terminationStatus
+    }
+
+    func installUpdate(expected: Int) {
+        let appURL = Bundle.main.bundleURL
+        let fm = FileManager.default
+        if appURL.path.contains("/AppTranslocation/") {
+            updateFallback("Der Klassen-Timer läuft gerade nicht aus dem Ordner Programme (z. B. direkt aus „Downloads“).")
+            return
+        }
+        if !fm.isWritableFile(atPath: appURL.deletingLastPathComponent().path) {
+            updateFallback("Für den Ordner, in dem der Klassen-Timer liegt, fehlen die Schreibrechte.")
+            return
+        }
+        guard let zipURL = URL(string: updateBase + "Klassen-Timer-Mac.zip") else { return }
+        updating = true
+        log("Update: lade Version \(expected)")
+        let req = URLRequest(url: zipURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 180)
+        URLSession.shared.downloadTask(with: req) { [weak self] tmp, response, _ in
+            guard let self = self else { return }
+            // Die geladene Datei muss hier sofort weggeschoben werden, danach löscht macOS sie.
+            let result: Result<URL, UpdateError>
+            do {
+                guard let tmp = tmp, (response as? HTTPURLResponse)?.statusCode == 200 else {
+                    throw UpdateError("Die neue Version konnte nicht geladen werden.")
+                }
+                let work = fm.temporaryDirectory.appendingPathComponent("kt-update-" + UUID().uuidString, isDirectory: true)
+                try fm.createDirectory(at: work, withIntermediateDirectories: true)
+                let zip = work.appendingPathComponent("update.zip")
+                try fm.moveItem(at: tmp, to: zip)
+                guard try self.runTool("/usr/bin/ditto", ["-x", "-k", zip.path, work.path]) == 0 else {
+                    throw UpdateError("Die geladene Datei ließ sich nicht entpacken.")
+                }
+                let newApp = work.appendingPathComponent("Klassen-Timer.app", isDirectory: true)
+                let info = NSDictionary(contentsOf: newApp.appendingPathComponent("Contents/Info.plist"))
+                let id = info?["CFBundleIdentifier"] as? String
+                let ver = Int(info?["KTShellVersion"] as? String ?? "") ?? 0
+                guard id == Bundle.main.bundleIdentifier, ver >= expected else {
+                    throw UpdateError("Die geladene Datei ist nicht die erwartete Version.")
+                }
+                guard try self.runTool("/usr/bin/codesign", ["--verify", "--deep", newApp.path]) == 0 else {
+                    throw UpdateError("Die geladene App ist beschädigt.")
+                }
+                try? self.runTool("/usr/bin/xattr", ["-dr", "com.apple.quarantine", newApp.path])
+                result = .success(newApp)
+            } catch let e as UpdateError {
+                result = .failure(e)
+            } catch {
+                result = .failure(UpdateError("Beim Vorbereiten des Updates ist ein Fehler aufgetreten."))
+            }
+            DispatchQueue.main.async {
+                switch result {
+                case .success(let newApp): self.finishUpdate(newApp: newApp, appURL: appURL)
+                case .failure(let e): self.updateFallback(e.text)
+                }
+            }
+        }.resume()
+    }
+
+    /// Alte App durch die neue ersetzen und neu starten.
+    func finishUpdate(newApp: URL, appURL: URL) {
+        do {
+            _ = try FileManager.default.replaceItemAt(appURL, withItemAt: newApp)
+        } catch {
+            updateFallback("Die App konnte nicht ersetzt werden (\(error.localizedDescription)).")
+            return
+        }
+        log("Update installiert, starte neu")
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let path = appURL.path.replacingOccurrences(of: "'", with: "'\\''")
+        let relaunch = Process()
+        relaunch.executableURL = URL(fileURLWithPath: "/bin/sh")
+        relaunch.arguments = ["-c", "while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done; /usr/bin/open '\(path)'"]
+        try? relaunch.run()
+        buddy?.orderOut(nil)
+        NSApp.terminate(nil)
     }
 
     // MARK: Nachrichten aus der Web-App
