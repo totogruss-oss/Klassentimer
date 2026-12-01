@@ -274,12 +274,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         webView.load(URLRequest(url: remoteURL, cachePolicy: .useProtocolCachePolicy, timeoutInterval: 8))
     }
 
+    /// App nach vorn holen. Seit macOS 14 ist `NSApp.activate()` nur noch eine höfliche Bitte,
+    /// die Apps wie Browser oder Claude (Chromium/Electron) oft ablehnen. Darum zusätzlich der
+    /// ältere, durchsetzungsstärkere Weg – der funktioniert weiterhin.
     func activateApp() {
-        if #available(macOS 14.0, *) {
-            NSApp.activate()
-        } else {
-            NSApp.activate(ignoringOtherApps: true)
-        }
+        if #available(macOS 14.0, *) { NSApp.activate() }
+        NSApp.activate(ignoringOtherApps: true)
+        NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
     }
 
     func showWindow() {
@@ -294,13 +295,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     /// der App das Aktivieren verweigert.
     func bringTimerToFront() {
         if window.isMiniaturized { window.deminiaturize(nil) }
+        userHidden = false
         pinnedFront = true
-        window.level = .floating
+        // Vorübergehend über allem und auf dem gerade sichtbaren Schreibtisch (auch über Vollbild-Apps),
+        // damit der Timer selbst dann erscheint, wenn macOS das Aktivieren verweigert.
+        window.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 2)
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.orderFrontRegardless()
         activateApp()
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(webView)
         log("Eule geklickt: Timer nach vorn gelegt (App aktiv=\(NSApp.isActive), Timer sichtbar=\(window.isVisible))")
+        // Zweiter Versuch, falls die andere App den Fokus beim ersten Mal nicht abgegeben hat
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self = self, self.pinnedFront, !NSApp.isActive else { return }
+            self.window.orderFrontRegardless()
+            self.activateApp()
+            self.window.makeKeyAndOrderFront(nil)
+            self.log("Zweiter Versuch: App aktiv=\(NSApp.isActive)")
+        }
         if clickMonitor == nil {
             clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
                 self?.releasePinnedFront()
@@ -314,7 +327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         guard pinnedFront else { return }
         pinnedFront = false
         if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
-        window.level = alwaysOnTop ? .floating : .normal
+        applyWindowBehavior()
         log("Klick in andere App: Timer wieder auf normaler Ebene")
         scheduleBuddyUpdate()
     }
@@ -504,11 +517,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         }
     }
 
+    /// Sofort reagieren – noch während der Klick verarbeitet wird. Nur dann erlaubt macOS
+    /// zuverlässig, dass der Timer der gerade aktiven App (Browser, Claude …) den Fokus abnimmt.
+    /// Der Hüpfer der Eule läuft nur noch als Rückmeldung nebenher.
     func buddyClicked() {
-        buddyView.hop { [weak self] in
-            guard let self = self else { return }
-            self.bringTimerToFront()
-        }
+        bringTimerToFront()
+        buddyView.hop {}
     }
 
     @objc func toggleBuddy() { showBuddy.toggle() }
