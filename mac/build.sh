@@ -18,6 +18,11 @@ lipo -create -output "$APP/Contents/MacOS/Klassen-Timer" "$OUT/kt-arm64" "$OUT/k
 cp mac/Info.plist "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NO" "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 2.0.$BUILD_NO" "$APP/Contents/Info.plist"
+# Stand der Mac-Hülle = Anzahl der Änderungen im Ordner mac/ (steigt automatisch, nur wenn sich die Hülle ändert).
+# Die App vergleicht ihn mit version.json aus dem neuesten Release und bietet dann ein Update an.
+SHELL_VER=$(git rev-list --count HEAD -- mac 2>/dev/null || echo 0)
+/usr/libexec/PlistBuddy -c "Add :KTShellVersion string $SHELL_VER" "$APP/Contents/Info.plist"
+printf '{"shell": %s, "build": %s}\n' "$SHELL_VER" "$BUILD_NO" > "$OUT/version.json"
 
 # Offline-Kopie des Timers
 cp index.html manifest.webmanifest "$APP/Contents/Resources/web/"

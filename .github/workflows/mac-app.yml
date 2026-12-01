@@ -18,6 +18,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # ganze Geschichte: daraus wird der Stand der Mac-Hülle gezählt
 
       - name: App bauen
         env:
@@ -44,6 +46,7 @@ jobs:
           name: Klassen-Timer-Mac
           path: |
             build/Klassen-Timer-Mac.zip
+            build/version.json
             build/screenshot.png
           if-no-files-found: warn
 
@@ -51,7 +54,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "mac-${{ github.run_number }}" build/Klassen-Timer-Mac.zip \
+          gh release create "mac-${{ github.run_number }}" build/Klassen-Timer-Mac.zip build/version.json \
             --title "Klassen-Timer für Mac – Build ${{ github.run_number }}" \
             --notes "ZIP herunterladen, entpacken, Klassen-Timer.app in den Ordner Programme ziehen. Beim ersten Start: Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen." \
             --latest

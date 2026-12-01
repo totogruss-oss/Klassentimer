@@ -37,7 +37,7 @@ Unter [Releases](../../releases/latest) liegt eine Mac-App (`Klassen-Timer-Mac.z
 - **Schwebende Eule:** Ist der Timer verdeckt (z. B. von einer Vollbild-App) oder versteckt, erscheint am Bildschirmrand eine kleine Eule. Ein Klick darauf holt den Timer zurück, Ziehen verschiebt sie, Rechtsklick öffnet das Menü. Abschaltbar im Menü der Eule.
 - **Beenden:** roter Knopf, ⌘Q oder Rechtsklick auf eine der Eulen → „Klassen-Timer beenden“ (läuft gerade ein Timer, fragt die App nach). Nur verstecken: Klick auf die Eule in der Menüleiste oder ⌘W.
 
-Neue Versionen des Timers selbst lädt die Mac-App beim Start automatisch von GitHub; neu installieren muss man nur, wenn sich die Mac-Hülle ändert.
+Neue Versionen des Timers selbst lädt die Mac-App beim Start automatisch von GitHub. Ändert sich die Mac-Hülle, meldet die App das von selbst (beim Start, höchstens einmal am Tag, nie während ein Timer läuft) und aktualisiert sich mit einem Klick auf „Jetzt aktualisieren“: neue Version laden, ersetzen, neu starten. Von Hand geht es jederzeit über das Eulen-Menü → *Nach Updates suchen …*. Liegt die App nicht im Ordner *Programme* oder fehlen Schreibrechte, öffnet sich stattdessen die Download-Seite. Die Update-Funktion gibt es ab der ersten Version, die sie enthält – diese muss einmalig von Hand installiert werden. Nach einem Update fragt macOS unter Umständen noch einmal nach dem Mikrofon, weil die App nicht von Apple signiert ist.
 
 Installation: ZIP entpacken, `Klassen-Timer.app` in *Programme* ziehen, beim ersten Start unter *Systemeinstellungen → Datenschutz & Sicherheit* „Dennoch öffnen“ bestätigen (die App ist nicht von Apple signiert).
 Die App wird automatisch von GitHub Actions gebaut (`mac/`, `.github/workflows/mac-app.yml`).
