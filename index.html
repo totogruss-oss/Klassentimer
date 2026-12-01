@@ -219,6 +219,23 @@
     justify-content: center;
   }
   .view.active { display: flex; }
+  /* Jede Ansicht ist ihr eigener Maßstab – so passt sich alles auch in der geteilten Ansicht an */
+  .view { container-type: size; }
+  .digits { white-space: nowrap; }
+
+  /* ---------- Geteilte Ansicht: Timer und Stecknadelstille gleichzeitig ---------- */
+  body.v-split #views { display: flex; flex-direction: column; }
+  body.v-split.split-row #views { flex-direction: row; }
+  body.v-split .view { position: relative; inset: auto; flex: 1 1 0; min-width: 0; min-height: 0; }
+  body.v-split #viewPin { border-top: 2px dashed var(--panel-line); }
+  body.v-split.split-row #viewPin { border-top: 0; border-left: 2px dashed var(--panel-line); }
+  body.v-split #pinTitle { visibility: visible; }
+  body.v-split #owlBox { width: min(10vw, 18vh); }
+  body.v-split #bubble { display: none; }
+  body.v-split .ctl > .group:not(.essential) { display: none; }
+  body.v-split #ctlTimer .label { display: none; }
+  body.v-split #controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; }
+  body[data-size="s"].v-split.reveal #controls { display: flex; }
 
   .digits {
     font-family: var(--digits);
@@ -346,13 +363,14 @@
     justify-content: center;
     height: 100%;
   }
-  #pinTitle { font-size: clamp(18px, 6cqh, 48px); margin-bottom: 1cqh; }
+  #pinTitle { font-size: clamp(16px, min(6cqh, 5cqw), 48px); margin-bottom: 1cqh; white-space: nowrap; }
   #pinTime { font-size: min(24cqw, 40cqh); }
-  #pinGoalTxt { font-size: clamp(16px, 4.5cqh, 36px); color: var(--muted); margin-top: .5cqh; }
+  #pinGoalTxt { font-size: clamp(14px, min(4.5cqh, 3.4cqw), 36px); color: var(--muted); margin-top: .5cqh; text-align: center; }
   #pinChip {
     margin-top: 2.5cqh;
-    font-size: clamp(18px, 5.5cqh, 46px);
+    font-size: clamp(16px, min(5.5cqh, 4.2cqw), 46px);
     padding: .25em .9em;
+    white-space: nowrap;
     border-radius: 99px;
     border: 3px solid currentColor;
     color: var(--muted);
@@ -698,6 +716,7 @@
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tabTimer" aria-selected="true"><span class="ico">⏱️</span> Timer</button>
     <button class="tab" role="tab" id="tabPin" aria-selected="false"><span class="ico">📍</span> Stecknadelstille</button>
+    <button class="tab" role="tab" id="tabSplit" aria-selected="false" title="Timer und Stecknadelstille gleichzeitig (Taste 3)"><span class="ico">🪟</span> Beides</button>
   </div>
   <div id="badges"></div>
   <div class="spacer"></div>
@@ -1028,9 +1047,10 @@
   <p><strong>Stecknadelstille:</strong> „Stecknadelstille beginnt“ drücken. Das Ziel ist in 10 Nadeln aufgeteilt. Solange es leiser als die Grenze ist, sinkt die Nadel langsam – ist ihre Zeit voll, fällt sie mit einem leisen „pling“ auf den Boden. Ist es zu laut, zittert die Nadel und die Zeit steht. Liegen alle 10 Nadeln, dreht die Stammgruppe ein Glücksrad mit allen Gutscheinen (große Gutscheine wie Eis erst ab einer längeren Zielzeit, z. B. 30 Minuten). Der Gutschein kann sofort eingelöst oder unter „Gutscheine“ für später aufgehoben werden, danach erscheint eine kurze Frage zum Nachdenken. Tipp: gezielt in kritischen Phasen einsetzen statt dauerhaft laufen lassen – so nutzt sich der Reiz nicht ab. „Stille messen“ passt die Grenze an den Raum an.</p>
   <p><strong>Design:</strong> „5–8“ mit Eule und Karopapier, „9–10“ schlicht und modern. Beide gibt es hell und dunkel.</p>
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
-  <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>/<kbd>2</kbd> Timer/Stecknadelstille</p>
+  <p><strong>Beides:</strong> Der Reiter „Beides“ (Taste <kbd>3</kbd>) zeigt Timer und Stecknadelstille gleichzeitig – in einem hohen Fenster (z. B. halber Bildschirm) übereinander, in einem breiten nebeneinander. Die Leertaste und die Eule steuern dann den Timer, die Stecknadelstille startest du mit ihrem eigenen Knopf. Die Zahlen passen sich automatisch der Fenstergröße an.</p>
+  <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> Timer/Stecknadelstille/Beides</p>
   <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.<span class="syncOnly"> Nur wenn der Geräte-Sync eingeschaltet ist („Ziel &amp; Belohnung“ → Geräte-Sync), werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene Gutscheine zusätzlich bei Supabase (Rechenzentrum Frankfurt) gespeichert – über einen zufälligen Code, ohne Konto.</span></p>
-  <p style="color:var(--muted);font-size:14px" id="verTxt">Version 2.8</p>
+  <p style="color:var(--muted);font-size:14px" id="verTxt">Version 2.9</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -1382,7 +1402,7 @@
       timer.running = false; timer.finished = true; timer.remaining = 0;
       playSound(store.sound);
       say("Die Zeit ist um!");
-      if (view === "timer" && store.style !== "modern") confettiBurst(60);
+      if (showsTimer() && store.style !== "modern") confettiBurst(60);
       afterChange();
     }
   }
@@ -1683,7 +1703,15 @@
     owl.setAttribute("class", state);
   }
   function updateOwl() {
-    if (view === "timer") {
+    if (view === "split") {
+      const left = timerLeft();
+      if (timer.finished || store.pin.finished) setOwl("cheer");
+      else if ((pin.running && pin.loud) || (ampel.on && ampel.light === "r")) setOwl("loud");
+      else if (pin.running) setOwl("shush");
+      else if (timer.running && left <= 60000 && timer.total > 60000) setOwl("warn");
+      else if (timer.running) setOwl("awake");
+      else setOwl("sleep");
+    } else if (view === "timer") {
       const left = timerLeft();
       if (timer.finished) setOwl("cheer");
       else if (ampel.on && ampel.light === "r") setOwl("loud");
@@ -1701,7 +1729,9 @@
   // =========================================================
   // Darstellung
   // =========================================================
-  let view = "timer";
+  let view = "timer"; // "timer", "pin" oder "split" (beides gleichzeitig)
+  function showsTimer() { return view !== "pin"; }
+  function showsPin() { return view !== "timer"; }
 
   // Symbol-Helfer: Emoji im Design 5–8, im Design 9–10 ausgeblendet
   function I(emoji) { return '<span class="ico">' + emoji + "</span>"; }
@@ -1744,7 +1774,7 @@
   }
   function startDrop(slot) {
     if (drop.active) endDrop();
-    if (reducedMotion() || body.dataset.size === "s" || view !== "pin") {
+    if (reducedMotion() || body.dataset.size === "s" || !showsPin()) {
       if (slot >= 0) setSlots(Math.max(pinUI.chunks, slot + 1));
       if (store.pin.pling !== false) pling(0.8);
       return;
@@ -1821,7 +1851,7 @@
     const prev = cheerLast;
     cheerLast = frac;
     if (frac < prev) return;
-    if (store.style === "modern" || !pin.running || pin.loud || view !== "pin") return;
+    if (store.style === "modern" || !pin.running || pin.loud || !showsPin()) return;
     for (const [th, texts] of CHEERS) {
       if (prev < th && frac >= th) { say(texts[Math.floor(Math.random() * texts.length)], 5000); break; }
     }
@@ -1876,7 +1906,7 @@
       if (target === ampel.light && target !== "g") ampel.lightSince = now;
       else if (rank[target] < rank[ampel.light] && now - ampel.lightSince < (ampel.light === "r" ? 2500 : 1200)) target = ampel.light;
       if (target !== ampel.light) {
-        if (target === "r" && view === "timer") say("Zu laut!");
+        if (target === "r" && showsTimer()) say("Zu laut!");
         ampel.light = target; ampel.lightSince = now;
       }
       body.classList.toggle("a-g", ampel.light === "g");
@@ -1907,7 +1937,7 @@
     body.classList.toggle("p-near", near);
     body.classList.toggle("p-paused", !pin.running && !store.pin.finished);
     body.classList.toggle("p-done", store.pin.finished);
-    body.classList.toggle("p-run", pin.running && view === "pin");
+    body.classList.toggle("p-run", pin.running && showsPin());
     body.classList.toggle("v-pin", view === "pin");
     body.classList.toggle("calib-on", calib.active);
     let chip;
@@ -1922,12 +1952,39 @@
 
     // Kleine Anzeigen für den jeweils anderen Modus
     let badges = "";
-    if (view !== "timer" && (timer.running || timer.finished)) badges += '<button class="badge" data-go="timer">' + I("⏱️") + " " + tText + "</button>";
-    if (view !== "pin" && (pin.running || store.pin.finished)) badges += '<button class="badge" data-go="pin">' + I("📍") + " " + pText + "</button>";
+    if (!showsTimer() && (timer.running || timer.finished)) badges += '<button class="badge" data-go="timer">' + I("⏱️") + " " + tText + "</button>";
+    if (!showsPin() && (pin.running || store.pin.finished)) badges += '<button class="badge" data-go="pin">' + I("📍") + " " + pText + "</button>";
     if ($("badges").dataset.html !== badges) { $("badges").innerHTML = badges; $("badges").dataset.html = badges; }
 
-    document.title = (view === "timer" ? (timer.running ? "▶ " : "") + tText : "📍 " + pText) + " – Klassen-Timer";
+    const tTitle = (timer.running ? "▶ " : "") + tText;
+    document.title = (view === "timer" ? tTitle : view === "pin" ? "📍 " + pText : tTitle + " · 📍 " + pText) + " – Klassen-Timer";
     updateOwl();
+    fitDigits();
+  }
+
+  // Große Zahlen immer vollständig zeigen: Passt die Zeit nicht in die Breite
+  // (z. B. Fenster nur auf einer Bildschirmhälfte, breite Mac-Schrift, Eule daneben),
+  // wird sie so weit verkleinert, dass nichts abgeschnitten wird.
+  let fitKey = "";
+  function fitOne(el, avail) {
+    el.style.fontSize = "";
+    if (!(avail > 0)) return;
+    const w = el.scrollWidth;
+    if (w > avail) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * avail / w).toFixed(1) + "px";
+  }
+  function fitDigits(force) {
+    const v = $("views");
+    const key = [view, $("time").textContent.length, $("pinTime").textContent.length, ampel.on, store.style,
+      body.dataset.size, body.classList.contains("split-row"), body.classList.contains("p-run"), v.clientWidth, v.clientHeight].join("|");
+    if (!force && key === fitKey) return;
+    fitKey = key;
+    if (showsTimer()) {
+      const vt = $("viewTimer"), am = $("ampel");
+      let avail = vt.clientWidth * 0.94;
+      if (am.offsetWidth) avail -= am.offsetWidth + (parseFloat(getComputedStyle(am.parentElement).columnGap) || 0);
+      fitOne($("time"), avail);
+    }
+    if (showsPin()) fitOne($("pinTime"), $("pinInfo").clientWidth * 0.94);
   }
 
   function afterChange() {
@@ -1953,17 +2010,30 @@
   // =========================================================
   function showView(v) {
     view = v;
-    $("viewTimer").classList.toggle("active", v === "timer");
-    $("viewPin").classList.toggle("active", v === "pin");
-    $("ctlTimer").classList.toggle("active", v === "timer");
-    $("ctlPin").classList.toggle("active", v === "pin");
+    const t = v !== "pin", p = v !== "timer";
+    $("viewTimer").classList.toggle("active", t);
+    $("viewPin").classList.toggle("active", p);
+    $("ctlTimer").classList.toggle("active", t);
+    $("ctlPin").classList.toggle("active", p);
     $("tabTimer").setAttribute("aria-selected", v === "timer");
     $("tabPin").setAttribute("aria-selected", v === "pin");
+    $("tabSplit").setAttribute("aria-selected", v === "split");
+    body.classList.toggle("v-split", v === "split");
     owlState = "";
     render();
   }
   $("tabTimer").addEventListener("click", () => showView("timer"));
   $("tabPin").addEventListener("click", () => showView("pin"));
+  $("tabSplit").addEventListener("click", () => showView("split"));
+  // Geteilte Ansicht: breites Fenster = nebeneinander, hohes Fenster (z. B. Bildschirmhälfte) = übereinander
+  function updSplitDir() {
+    const v = $("views");
+    body.classList.toggle("split-row", v.clientWidth > v.clientHeight * 1.6);
+    fitDigits();
+  }
+  if ("ResizeObserver" in window) new ResizeObserver(updSplitDir).observe($("views"));
+  window.addEventListener("resize", updSplitDir);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitDigits(true));
   $("badges").addEventListener("click", (e) => {
     const b = e.target.closest("[data-go]");
     if (b) showView(b.dataset.go);
@@ -2119,7 +2189,7 @@
   // Eule antippen = Start/Pause des aktiven Modus
   $("owlBox").addEventListener("click", () => {
     unlockAudio();
-    if (view === "timer") timerToggle(); else pinToggle();
+    if (showsTimer()) timerToggle(); else pinToggle();
   });
 
   // Belohnung
@@ -2445,13 +2515,14 @@
     if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
     if (e.target.tagName === "SELECT" || document.querySelector("dialog[open]")) return;
     if (body.classList.contains("show-reward")) { if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); if (!$("rewardCard").classList.contains("result") && !$("rewardCard").classList.contains("done")) spinWheel(); } return; }
-    if (e.code === "Space") { e.preventDefault(); unlockAudio(); view === "timer" ? timerToggle() : pinToggle(); }
-    else if (e.key === "r" || e.key === "R") { if (view === "timer") timerReset(); }
+    if (e.code === "Space") { e.preventDefault(); unlockAudio(); showsTimer() ? timerToggle() : pinToggle(); }
+    else if (e.key === "r" || e.key === "R") { if (showsTimer()) timerReset(); }
     else if (e.key === "f" || e.key === "F") toggleFs();
     else if (e.key === "l" || e.key === "L") ampelToggle();
     else if (e.key === "d" || e.key === "D") setStyle(store.style === "modern" ? "kids" : "modern");
     else if (e.key === "1") showView("timer");
     else if (e.key === "2") showView("pin");
+    else if (e.key === "3") showView("split");
   });
 
   // =========================================================
