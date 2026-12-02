@@ -704,6 +704,89 @@
   body.modern.a-r #ampel { animation: none; }
   body.modern #pinPling { font-weight: 600; }
 
+  /* ---------- Gruppengenerator ---------- */
+  body.v-groups #owlBox { display: none; }
+  #viewGroups { align-items: stretch; justify-content: flex-start; padding: 1cqh 0; }
+  #grpEdit { display: flex; flex-direction: column; gap: 10px; width: min(100%, 980px); margin: 0 auto; height: 100%; min-height: 0; }
+  body.g-result #grpEdit, body.g-pick #grpEdit { display: none; }
+  body:not(.g-result) #grpOut { display: none; }
+  #grpWarn {
+    font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: var(--warn);
+    margin: 0 0 8px; display: flex; align-items: center; gap: 6px;
+  }
+  #grpWarn.saved { color: var(--ok); }
+  .grpHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .grpHead h2 { margin: 0; font-size: clamp(20px, 4cqh, 34px); font-weight: 700; }
+  #grpCount { color: var(--muted); font-family: var(--digits); font-size: 18px; }
+  #grpNames {
+    flex: 1; min-height: 120px; width: 100%; font-size: clamp(16px, 2.6cqh, 22px);
+    user-select: text; -webkit-user-select: text; resize: none;
+  }
+  .grpRow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grpRow .hint { margin: 0; flex: 1 1 260px; }
+  #grpOut { height: 100%; overflow: auto; padding: 2px 4px 8px; }
+  #grpGrid {
+    --gf: 28px;
+    display: grid; gap: calc(var(--gf) * .5); align-content: start;
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--gf) * 7.5), 1fr));
+    font-size: var(--gf);
+  }
+  .gcard {
+    background: var(--panel); border: 2px solid var(--btn-line); border-top: .28em solid var(--gc, var(--accent));
+    border-radius: 16px; padding: .3em .6em .45em; break-inside: avoid;
+    animation: pop .45s cubic-bezier(.3,1.6,.5,1) both;
+  }
+  .gcard h3 { margin: 0 0 .15em; font-size: .7em; color: var(--muted); display: flex; justify-content: space-between; gap: .5em; font-weight: 600; }
+  .gcard ol { margin: 0; padding: 0; list-style: none; }
+  .gcard li { line-height: 1.22; overflow-wrap: anywhere; }
+  .gcard.list { grid-column: 1 / -1; }
+  .gcard.list ol { columns: calc(var(--gf) * 9) auto; column-gap: 1.2em; list-style: decimal inside; }
+  .gcard.list li::marker { color: var(--muted); font-family: var(--digits); }
+  #grpPrintHead { display: none; }
+  .grpNum { font-family: var(--digits); font-weight: 700; font-size: 22px; min-width: 2.2ch; text-align: center; }
+  #grpPreview { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: var(--muted); }
+  body:not(.g-sizeMode) #grpRest { display: none; }
+  body:not(.g-result):not(.g-pick) #grpExport { display: none; }
+  body.g-pick #grpCopy, body.g-pick #grpCsv, body.g-pick #grpPrint { display: none; }
+
+  /* Auslosen mit Glücksrad */
+  #grpPick { display: none; height: 100%; align-items: center; justify-content: center; gap: 4cqw; }
+  body.g-pick #grpPick { display: flex; }
+  #pickBox { height: min(94cqh, 58cqw); aspect-ratio: 1; flex: 0 0 auto; }
+  #pickWheel { width: 100%; height: 100%; display: block; overflow: visible; }
+  #pickSide { flex: 0 1 36cqw; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2cqh; text-align: center; }
+  #pickName { font-size: clamp(26px, 9cqh, 96px); font-weight: 800; line-height: 1.1; min-height: 1.15em; color: var(--accent); overflow-wrap: anywhere; }
+  #pickName.landed { animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
+  #pickName.muted { color: var(--muted); font-weight: 600; font-size: clamp(18px, 4cqh, 36px); }
+  #pickSpin { font-size: clamp(20px, 3.4cqh, 34px); padding: .4em 1.2em; }
+  #pickDrawn { font-size: clamp(15px, 2.6cqh, 24px); color: var(--muted); }
+  #pickDrawn b { color: var(--text); font-weight: 600; }
+  #pickSide .chk { font-size: clamp(14px, 2.2cqh, 18px); font-family: system-ui, -apple-system, sans-serif; }
+  @container (max-aspect-ratio: 1/1) {
+    #grpPick { flex-direction: column; gap: 2cqh; }
+    #pickBox { height: min(58cqh, 92cqw); }
+    #pickSide { flex: 0 0 auto; }
+  }
+  body.modern .gcard { border-width: 1px; border-top-width: .22em; border-radius: 12px; }
+  body[data-size="s"] #grpModeSeg { display: inline-flex; }
+
+  /* Drucken / als PDF sichern: nur die Gruppen, schwarz auf weiß */
+  @media print {
+    @page { margin: 14mm; }
+    html, body { height: auto !important; overflow: visible !important; display: block !important; background: #fff !important; color: #000 !important; padding: 0 !important; }
+    #topbar, #controls, #owlBox, #reward, #confetti, dialog { display: none !important; }
+    #stage { display: block !important; padding: 0 !important; }
+    #views { container-type: normal !important; }
+    .view { position: static !important; container-type: normal !important; }
+    .view:not(#viewGroups) { display: none !important; }
+    #grpEdit, #grpWarn, #grpPick { display: none !important; }
+    #grpOut { display: block !important; height: auto !important; overflow: visible !important; }
+    #grpPrintHead { display: block; font: 600 17pt system-ui, -apple-system, sans-serif; margin: 0 0 10pt; color: #000; }
+    #grpGrid { --gf: 13pt !important; grid-template-columns: repeat(3, 1fr) !important; color: #000; }
+    .gcard { animation: none !important; background: #fff !important; border-color: #888 !important; }
+    .gcard h3 { color: #333 !important; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
@@ -717,6 +800,7 @@
     <button class="tab" role="tab" id="tabTimer" aria-selected="true"><span class="ico">⏱️</span> Timer</button>
     <button class="tab" role="tab" id="tabPin" aria-selected="false"><span class="ico">📍</span> Stecknadelstille</button>
     <button class="tab" role="tab" id="tabSplit" aria-selected="false" title="Timer und Stecknadelstille gleichzeitig (Taste 3)"><span class="ico">🪟</span> Beides</button>
+    <button class="tab" role="tab" id="tabGroups" aria-selected="false" title="Zufällige Gruppen bilden (Taste 4)"><span class="ico">👥</span> Gruppen</button>
   </div>
   <div id="badges"></div>
   <div class="spacer"></div>
@@ -864,6 +948,39 @@
         </svg>
       </div>
     </section>
+
+    <!-- Gruppengenerator: Namen nur im Arbeitsspeicher, nie gespeichert -->
+    <section class="view" id="viewGroups">
+      <div id="grpEdit">
+        <div class="grpHead">
+          <h2><span class="ico">👥</span> Namen</h2>
+          <span id="grpCount">0 Namen</span>
+        </div>
+        <textarea id="grpNames" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+          placeholder="Namen hier einfügen – einer pro Zeile.&#10;Du kannst eine Spalte (oder Vorname + Nachname) direkt aus Excel kopieren.&#10;&#10;Tipp: ⌘ + Enter bildet sofort Gruppen."></textarea>
+        <div class="grpRow">
+          <button type="button" id="grpFileBtn"><span class="ico">📂</span> Aus Datei laden (Excel, CSV)</button>
+          <input type="file" id="grpFile" accept=".xlsx,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+          <button type="button" id="grpClear">Leeren</button>
+          <p class="hint"><span class="ico">🔒</span> Namen werden nicht gespeichert und verlassen dieses Gerät nicht. Beim Schließen oder Neuladen sind sie weg.</p>
+        </div>
+      </div>
+      <div id="grpOut">
+        <div id="grpWarn" role="status"></div>
+        <div id="grpPrintHead"></div>
+        <div id="grpGrid"></div>
+      </div>
+      <div id="grpPick">
+        <div id="pickBox"><svg id="pickWheel" viewBox="0 0 400 400" aria-label="Glücksrad mit allen Namen"></svg></div>
+        <div id="pickSide">
+          <div id="pickName"></div>
+          <button class="primary" type="button" id="pickSpin"><span class="ico">🎡</span> Rad drehen</button>
+          <label class="chk"><input type="checkbox" id="pickRemove" checked> Gezogene kommen nicht noch einmal dran</label>
+          <div id="pickDrawn"></div>
+          <button type="button" id="pickReset">Alle wieder ins Rad</button>
+        </div>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -919,6 +1036,35 @@
     <div class="group">
       <button id="vouchersBtn" title="Aufgehobene Gutscheine"><span class="ico">🎟️</span> Gutscheine<span class="count" id="vCount"></span></button>
       <button id="pSettingsBtn"><span class="ico">⚙️</span> Ziel &amp; Belohnung</button>
+    </div>
+  </div>
+
+  <!-- Gruppen -->
+  <div class="ctl" id="ctlGroups">
+    <div class="group essential">
+      <div class="seg" id="grpModeSeg" role="group" aria-label="Wie sollen die Gruppen gebildet werden?">
+        <button type="button" data-gmode="size">Gruppengröße</button>
+        <button type="button" data-gmode="count">Anzahl Gruppen</button>
+      </div>
+      <button type="button" id="grpMinus" aria-label="weniger">−</button>
+      <span class="grpNum" id="grpNum">4</span>
+      <button type="button" id="grpPlus" aria-label="mehr">+</button>
+      <select id="grpRest" aria-label="Was passiert mit übrigen Namen?">
+        <option value="spread">Rest auf Gruppen verteilen</option>
+        <option value="small">Rest: kleinere Gruppen</option>
+      </select>
+      <span id="grpPreview"></span>
+    </div>
+    <div class="group essential">
+      <button class="primary" type="button" id="grpMake"><span class="ico">🎲</span> Gruppen bilden</button>
+      <button type="button" id="grpShuffle" title="Nur die Reihenfolge zufällig mischen (wie random.org)"><span class="ico">🔀</span> Nur mischen</button>
+      <button type="button" id="grpPickBtn" title="Einzelne Namen mit dem Glücksrad auslosen (z. B. wer vorträgt)"><span class="ico">🎡</span> Auslosen</button>
+    </div>
+    <div class="group essential" id="grpExport">
+      <button type="button" id="grpEditBtn"><span class="ico">✏️</span> Namen</button>
+      <button type="button" id="grpCopy"><span class="ico">📋</span> Kopieren</button>
+      <button type="button" id="grpCsv" title="Als Tabelle für Excel speichern"><span class="ico">📊</span> Excel</button>
+      <button type="button" id="grpPrint" title="Drucken oder als PDF sichern"><span class="ico">🖨️</span> PDF</button>
     </div>
   </div>
 </footer>
@@ -1048,9 +1194,10 @@
   <p><strong>Design:</strong> „5–8“ mit Eule und Karopapier, „9–10“ schlicht und modern. Beide gibt es hell und dunkel.</p>
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
   <p><strong>Beides:</strong> Der Reiter „Beides“ (Taste <kbd>3</kbd>) zeigt Timer und Stecknadelstille gleichzeitig – in einem hohen Fenster (z. B. halber Bildschirm) übereinander, in einem breiten nebeneinander. Die Leertaste und die Eule steuern dann den Timer, die Stecknadelstille startest du mit ihrem eigenen Knopf. Die Zahlen passen sich automatisch der Fenstergröße an.</p>
-  <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> Timer/Stecknadelstille/Beides</p>
-  <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen.<span class="syncOnly"> Nur wenn der Geräte-Sync eingeschaltet ist („Ziel &amp; Belohnung“ → Geräte-Sync), werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene Gutscheine zusätzlich bei Supabase (Rechenzentrum Frankfurt) gespeichert – über einen zufälligen Code, ohne Konto.</span></p>
-  <p style="color:var(--muted);font-size:14px" id="verTxt">Version 2.9</p>
+  <p><strong>Gruppen:</strong> Namen einfügen (einer pro Zeile, direkt aus Excel kopieren geht auch) oder eine Excel-/CSV-Datei laden. Dann Gruppengröße oder Anzahl der Gruppen wählen und „Gruppen bilden“ drücken – der Zufall kommt aus dem Zufallsgenerator des Geräts. „Nur mischen“ bringt die Liste in eine zufällige Reihenfolge. „Auslosen“ zeigt alle Namen auf einem Glücksrad – ein Dreh lost einen Namen aus (z. B. wer vorträgt); Gezogene kommen auf Wunsch nicht noch einmal dran. Ergebnis kopieren, als Excel-Tabelle speichern oder drucken bzw. als PDF sichern. Die Namen werden nicht gespeichert: Beim Schließen oder Neuladen sind sie weg – ein Hinweis erinnert daran, die Einteilung vorher zu sichern.</p>
+  <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>–<kbd>4</kbd> Timer/Stecknadelstille/Beides/Gruppen</p>
+  <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen – auch nicht im Gruppengenerator: Die eingefügten Namen bleiben nur, solange die App offen ist.<span class="syncOnly"> Nur wenn der Geräte-Sync eingeschaltet ist („Ziel &amp; Belohnung“ → Geräte-Sync), werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene Gutscheine zusätzlich bei Supabase (Rechenzentrum Frankfurt) gespeichert – über einen zufälligen Code, ohne Konto.</span></p>
+  <p style="color:var(--muted);font-size:14px" id="verTxt">Version 3.0</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -1077,7 +1224,9 @@
       bigMin: 30,
       lastReward: "",
       vouchers: []
-    }
+    },
+    // Gruppengenerator: nur die Einstellungen, niemals Namen
+    groups: { mode: "size", size: 4, count: 6, rest: "spread" }
   };
   let store = JSON.parse(JSON.stringify(defaults));
   try {
@@ -1086,6 +1235,7 @@
       const s = JSON.parse(raw);
       store = Object.assign(store, s);
       store.pin = Object.assign({}, defaults.pin, s.pin || {});
+      store.groups = Object.assign({}, defaults.groups, s.groups || {});
       // Übernahme aus Version 2.1: dort gab es nur "Gong an/aus"
       if (!("sound" in s) && s.gong === false) store.sound = "off";
       delete store.gong;
@@ -1730,8 +1880,8 @@
   // Darstellung
   // =========================================================
   let view = "timer"; // "timer", "pin" oder "split" (beides gleichzeitig)
-  function showsTimer() { return view !== "pin"; }
-  function showsPin() { return view !== "timer"; }
+  function showsTimer() { return view === "timer" || view === "split"; }
+  function showsPin() { return view === "pin" || view === "split"; }
 
   // Symbol-Helfer: Emoji im Design 5–8, im Design 9–10 ausgeblendet
   function I(emoji) { return '<span class="ico">' + emoji + "</span>"; }
@@ -1957,7 +2107,7 @@
     if ($("badges").dataset.html !== badges) { $("badges").innerHTML = badges; $("badges").dataset.html = badges; }
 
     const tTitle = (timer.running ? "▶ " : "") + tText;
-    document.title = (view === "timer" ? tTitle : view === "pin" ? "📍 " + pText : tTitle + " · 📍 " + pText) + " – Klassen-Timer";
+    document.title = (view === "timer" ? tTitle : view === "pin" ? "📍 " + pText : view === "groups" ? "👥 Gruppen" : tTitle + " · 📍 " + pText) + " – Klassen-Timer";
     updateOwl();
     fitDigits();
   }
@@ -2010,26 +2160,33 @@
   // =========================================================
   function showView(v) {
     view = v;
-    const t = v !== "pin", p = v !== "timer";
+    const t = v === "timer" || v === "split", p = v === "pin" || v === "split", g = v === "groups";
     $("viewTimer").classList.toggle("active", t);
     $("viewPin").classList.toggle("active", p);
+    $("viewGroups").classList.toggle("active", g);
     $("ctlTimer").classList.toggle("active", t);
     $("ctlPin").classList.toggle("active", p);
+    $("ctlGroups").classList.toggle("active", g);
+    $("tabGroups").setAttribute("aria-selected", g);
+    body.classList.toggle("v-groups", g);
     $("tabTimer").setAttribute("aria-selected", v === "timer");
     $("tabPin").setAttribute("aria-selected", v === "pin");
     $("tabSplit").setAttribute("aria-selected", v === "split");
     body.classList.toggle("v-split", v === "split");
     owlState = "";
     render();
+    if (g) { grpUpdate(); requestAnimationFrame(fitGroups); }
   }
   $("tabTimer").addEventListener("click", () => showView("timer"));
   $("tabPin").addEventListener("click", () => showView("pin"));
   $("tabSplit").addEventListener("click", () => showView("split"));
+  $("tabGroups").addEventListener("click", () => showView("groups"));
   // Geteilte Ansicht: breites Fenster = nebeneinander, hohes Fenster (z. B. Bildschirmhälfte) = übereinander
   function updSplitDir() {
     const v = $("views");
     body.classList.toggle("split-row", v.clientWidth > v.clientHeight * 1.6);
     fitDigits();
+    fitGroups();
   }
   if ("ResizeObserver" in window) new ResizeObserver(updSplitDir).observe($("views"));
   window.addEventListener("resize", updSplitDir);
@@ -2050,7 +2207,7 @@
   window.addEventListener("resize", applySize);
   applySize();
   $("stage").addEventListener("click", (e) => {
-    if (body.dataset.size !== "s" || e.target.closest("#owlBox")) return;
+    if (body.dataset.size !== "s" || e.target.closest("#owlBox, #viewGroups")) return;
     body.classList.toggle("reveal");
   });
 
@@ -2188,6 +2345,7 @@
 
   // Eule antippen = Start/Pause des aktiven Modus
   $("owlBox").addEventListener("click", () => {
+    if (view === "groups") return;
     unlockAudio();
     if (showsTimer()) timerToggle(); else pinToggle();
   });
@@ -2510,12 +2668,439 @@
   });
   applySyncUnlock();
 
+  // =========================================================
+  // Gruppengenerator
+  // Namen stehen nur im Textfeld und im Arbeitsspeicher – sie werden nie gespeichert,
+  // nicht synchronisiert und nicht übertragen.
+  // =========================================================
+  const G = store.groups;
+  const GROUP_COLORS = ["#2563eb", "#16a34a", "#ea580c", "#9333ea", "#0891b2", "#db2777", "#ca8a04", "#4f46e5", "#059669", "#dc2626"];
+  let grpResult = null; // { kind: "groups" | "list", groups: [[...]] }
+  let grpDirty = false; // Einteilung noch nicht kopiert/gesichert → Hinweis vor dem Schließen
+
+  // Zufall aus dem Zufallsgenerator des Geräts, ohne Verzerrung
+  function randInt(n) {
+    const lim = Math.floor(0x100000000 / n) * n, a = new Uint32Array(1);
+    let x;
+    do { crypto.getRandomValues(a); x = a[0]; } while (x >= lim);
+    return x % n;
+  }
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  // Eine Zeile (Text, CSV oder Excel) → ein Name. Reine Zahlen (z. B. Nummern-Spalte) fallen weg.
+  function rowToName(cells) {
+    return cells.map(c => String(c == null ? "" : c).replace(/\s+/g, " ").trim())
+      .filter(c => c && !/^\d+([.,]\d+)?$/.test(c)).join(" ").trim();
+  }
+  const HEADER_RE = /^(nr\.?|name|namen|vorname|nachname|schüler(:?in)?(nen)?|sus|teilnehmer(:?in)?(nen)?)$/i;
+  function rowsToNames(rows) {
+    const out = [];
+    rows.forEach((cells, i) => {
+      if (i === 0 && cells.length && cells.some(c => HEADER_RE.test(String(c).trim()))) return; // Kopfzeile
+      const n = rowToName(cells);
+      if (n) out.push(n);
+    });
+    return out;
+  }
+  function parseNames(text) {
+    const lines = text.replace(/\r/g, "").split("\n").filter(l => l.trim());
+    if (lines.length === 1 && /[;,]/.test(lines[0]) && !/\t/.test(lines[0])) {
+      return lines[0].split(/[;,]/).map(x => x.trim()).filter(Boolean);
+    }
+    return lines.map(l => rowToName(l.split(/\t|;/))).filter(Boolean);
+  }
+  function grpNames() { return parseNames($("grpNames").value); }
+
+  // Größen der Gruppen: so gleichmäßig wie möglich (Unterschied höchstens 1)
+  function groupSizes(n) {
+    if (!n) return [];
+    let k;
+    if (G.mode === "count") k = Math.min(n, G.count);
+    else k = G.rest === "small" ? Math.ceil(n / G.size) : Math.max(1, Math.floor(n / G.size));
+    k = Math.max(1, k);
+    const base = Math.floor(n / k), extra = n % k;
+    return Array.from({ length: k }, (_, i) => base + (i < extra ? 1 : 0));
+  }
+  function sizesText(sizes) {
+    if (!sizes.length) return "";
+    const c = {};
+    sizes.forEach(x => { c[x] = (c[x] || 0) + 1; });
+    const parts = Object.keys(c).map(Number).sort((a, b) => b - a).map(x => c[x] + " × " + x);
+    return "→ " + sizes.length + (sizes.length === 1 ? " Gruppe" : " Gruppen") + " (" + parts.join(", ") + ")";
+  }
+
+  function grpUpdate() {
+    const names = grpNames();
+    $("grpCount").textContent = names.length + (names.length === 1 ? " Name" : " Namen");
+    $("grpNum").textContent = G.mode === "count" ? G.count : G.size;
+    $("grpModeSeg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.gmode === G.mode));
+    $("grpRest").value = G.rest;
+    body.classList.toggle("g-sizeMode", G.mode === "size");
+    $("grpPreview").textContent = sizesText(groupSizes(names.length));
+  }
+  function grpSave() { store.groups = G; save(); }
+
+  function grpMake(kind) {
+    const names = grpNames();
+    if (names.length < 2) {
+      $("grpNames").focus();
+      $("grpCount").textContent = "Bitte mindestens 2 Namen einfügen";
+      return;
+    }
+    const mixed = shuffled(names);
+    let groups;
+    if (kind === "list") groups = [mixed];
+    else {
+      const sizes = groupSizes(mixed.length);
+      groups = []; let p = 0;
+      sizes.forEach(sz => { groups.push(mixed.slice(p, p + sz)); p += sz; });
+    }
+    grpResult = { kind, groups, at: new Date() };
+    setDirty(true);
+    grpRender();
+  }
+
+  // Erinnerung: Nichts wird gespeichert – vor dem Schließen sichern
+  function setDirty(d) {
+    grpDirty = d;
+    toNative({ type: "unsaved", value: d });
+    const w = $("grpWarn");
+    if (d) { w.className = ""; w.innerHTML = I("⚠️") + " Wird nicht gespeichert – vor dem Schließen kopieren, als Excel oder als PDF sichern."; }
+    else { w.className = "saved"; w.innerHTML = I("✅") + " Gesichert. Die App selbst speichert keine Namen."; }
+  }
+  window.addEventListener("beforeunload", (e) => {
+    if (!grpDirty) return;
+    e.preventDefault();
+    e.returnValue = "Die Gruppeneinteilung wird nicht gespeichert.";
+    return e.returnValue;
+  });
+
+  function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+  function grpDateText(d) {
+    return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) + ", " +
+      d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr";
+  }
+  function grpRender() {
+    body.classList.toggle("g-result", !!grpResult);
+    if (grpResult) body.classList.remove("g-pick");
+    if (!grpResult) { $("grpGrid").innerHTML = ""; return; }
+    const r = grpResult;
+    $("grpPrintHead").textContent = (r.kind === "list" ? "Zufällige Reihenfolge" : "Gruppeneinteilung") + " · " + grpDateText(r.at);
+    let html = "";
+    if (r.kind === "list") {
+      html = '<div class="gcard list" style="--gc:var(--accent)"><h3><span>Zufällige Reihenfolge</span><span>' + r.groups[0].length + '</span></h3><ol>' +
+        r.groups[0].map(n => "<li>" + esc(n) + "</li>").join("") + "</ol></div>";
+    } else {
+      html = r.groups.map((g, i) =>
+        '<div class="gcard" style="--gc:' + GROUP_COLORS[i % GROUP_COLORS.length] + ';animation-delay:' + Math.min(i * 70, 900) + 'ms">' +
+        "<h3><span>Gruppe " + (i + 1) + "</span><span>" + g.length + "</span></h3><ol>" +
+        g.map(n => "<li>" + esc(n) + "</li>").join("") + "</ol></div>").join("");
+    }
+    $("grpGrid").innerHTML = html;
+    requestAnimationFrame(fitGroups);
+  }
+
+  // Schrift so groß wie möglich, ohne dass gescrollt werden muss (gut lesbar am Beamer)
+  function fitGroups() {
+    const out = $("grpOut"), g = $("grpGrid");
+    if (view !== "groups" || !grpResult || !out.clientHeight) return;
+    const h = out.clientHeight - $("grpWarn").offsetHeight - 16, wdt = out.clientWidth - 8;
+    let f = Math.max(16, Math.min(54, h / 9));
+    for (let i = 0; i < 40; i++) {
+      g.style.setProperty("--gf", f + "px");
+      if ((g.scrollHeight <= h && g.scrollWidth <= wdt) || f <= 14) break;
+      f -= 2;
+    }
+  }
+
+  // --- Ausgabe: Text, Excel (CSV), Drucken/PDF ---
+  function grpText() {
+    const r = grpResult;
+    if (!r) return "";
+    if (r.kind === "list") return r.groups[0].map((n, i) => (i + 1) + ". " + n).join("\n");
+    return r.groups.map((g, i) => "Gruppe " + (i + 1) + ": " + g.join(", ")).join("\n");
+  }
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    return ok;
+  }
+  function flash(btn, html) {
+    const old = btn.innerHTML;
+    btn.innerHTML = html;
+    setTimeout(() => { btn.innerHTML = old; }, 1600);
+  }
+  function csvCell(v) { v = String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function grpCsv() {
+    const r = grpResult;
+    if (!r) return;
+    let rows;
+    if (r.kind === "list") rows = [["Nr.", "Name"]].concat(r.groups[0].map((n, i) => [i + 1, n]));
+    else {
+      const max = Math.max.apply(null, r.groups.map(g => g.length));
+      rows = [r.groups.map((_, i) => "Gruppe " + (i + 1))];
+      for (let k = 0; k < max; k++) rows.push(r.groups.map(g => g[k] || ""));
+    }
+    // Semikolon + BOM: so öffnet ein deutsches Excel die Datei direkt richtig
+    const csv = "﻿" + rows.map(row => row.map(csvCell).join(";")).join("\r\n");
+    const d = r.at;
+    const name = (r.kind === "list" ? "Reihenfolge_" : "Gruppen_") + d.getFullYear() + "-" +
+      String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".csv";
+    downloadFile(name, csv, "text/csv;charset=utf-8");
+    setDirty(false);
+  }
+  function downloadFile(name, content, type) {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  function grpPrint() {
+    if (!grpResult) return;
+    fitGroups();
+    if (native) toNative({ type: "print" }); // Mac-App: Druckdialog mit „Als PDF sichern“
+    else window.print();
+    setDirty(false);
+  }
+
+  // --- Einlesen: Excel (.xlsx), CSV, Text – alles nur lokal im Browser ---
+  async function inflateRaw(bytes) {
+    const ds = new DecompressionStream("deflate-raw");
+    return await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text();
+  }
+  async function readXlsx(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder();
+    let eocd = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65600); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("keine Excel-Datei");
+    const files = {};
+    let p = dv.getUint32(eocd + 16, true);
+    const count = dv.getUint16(eocd + 10, true);
+    for (let k = 0; k < count && dv.getUint32(p, true) === 0x02014b50; k++) {
+      const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      files[dec.decode(u8.subarray(p + 46, p + 46 + nlen))] = {
+        method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true)
+      };
+      p += 46 + nlen + elen + clen;
+    }
+    async function get(name) {
+      const f = files[name];
+      if (!f) return null;
+      const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+      const data = u8.subarray(start, start + f.size);
+      return f.method === 0 ? dec.decode(data) : await inflateRaw(data);
+    }
+    const xml = (t) => new DOMParser().parseFromString(t, "application/xml");
+    // Erstes Tabellenblatt laut Arbeitsmappe
+    let sheet = "xl/worksheets/sheet1.xml";
+    try {
+      const wb = xml(await get("xl/workbook.xml"));
+      const rid = wb.getElementsByTagName("sheet")[0].getAttribute("r:id");
+      const rels = xml(await get("xl/_rels/workbook.xml.rels")).getElementsByTagName("Relationship");
+      for (const r of rels) if (r.getAttribute("Id") === rid) {
+        const t = r.getAttribute("Target");
+        sheet = t.startsWith("/") ? t.slice(1) : "xl/" + t;
+      }
+    } catch (e) {}
+    if (!files[sheet]) sheet = Object.keys(files).filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()[0];
+    const shared = [];
+    const ssText = await get("xl/sharedStrings.xml");
+    if (ssText) for (const si of xml(ssText).getElementsByTagName("si")) {
+      shared.push(Array.from(si.getElementsByTagName("t")).map(t => t.textContent).join(""));
+    }
+    const rows = [];
+    for (const row of xml(await get(sheet)).getElementsByTagName("row")) {
+      const cells = [];
+      for (const c of row.getElementsByTagName("c")) {
+        const t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
+        if (t === "s") cells.push(v ? shared[Number(v.textContent)] || "" : "");
+        else if (t === "inlineStr") cells.push(Array.from(c.getElementsByTagName("t")).map(x => x.textContent).join(""));
+        else cells.push(v ? v.textContent : "");
+      }
+      rows.push(cells);
+    }
+    return rows;
+  }
+  async function grpLoadFile(file) {
+    try {
+      let names;
+      if (/\.xlsx$/i.test(file.name)) {
+        if (!("DecompressionStream" in window)) throw new Error("zu alt");
+        names = rowsToNames(await readXlsx(await file.arrayBuffer()));
+      } else {
+        let text = await file.text();
+        if (text.includes("�")) text = new TextDecoder("windows-1252").decode(await file.arrayBuffer()); // ältere Excel-CSV
+        names = rowsToNames(text.replace(/^﻿/, "").replace(/\r/g, "").split("\n").map(l => l.split(/\t|;|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c => c.replace(/^"|"$/g, ""))));
+      }
+      if (!names.length) { alert("In der Datei wurden keine Namen gefunden."); return; }
+      $("grpNames").value = names.join("\n");
+      grpResult = null; grpRender(); grpUpdate();
+    } catch (e) {
+      alert("Die Datei konnte nicht gelesen werden. Tipp: In Excel die Namensspalte markieren, kopieren (⌘C) und hier einfügen.");
+    }
+  }
+
+  // --- Auslosen mit Glücksrad (z. B. wer vorträgt) ---
+  const pick = { pool: [], drawn: [], rot: 0, spinning: false, last: null, raf: 0 };
+  function pickStart() {
+    const names = grpNames();
+    if (names.length < 2) {
+      $("grpNames").focus();
+      $("grpCount").textContent = "Bitte mindestens 2 Namen einfügen";
+      return;
+    }
+    pick.pool = names; pick.drawn = []; pick.last = null;
+    grpResult = null; grpRender();
+    body.classList.add("g-pick");
+    $("pickName").textContent = ""; $("pickName").className = "";
+    pickBuild(); pickInfo();
+  }
+  function pickBuild() {
+    const items = pick.pool, n = items.length, seg = 360 / Math.max(1, n), R = 190, C = 200;
+    const pal = store.style === "modern" ? WHEEL_COLORS_M : WHEEL_COLORS;
+    const pt = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+    const fs = n <= 8 ? 17 : n <= 14 ? 15 : n <= 22 ? 13 : n <= 32 ? 11 : 9;
+    const maxChars = n <= 14 ? 18 : 15;
+    let html = '<g id="pickRot">';
+    items.forEach((t, i) => {
+      const a0 = i * seg, a1 = (i + 1) * seg;
+      const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R);
+      const fill = pal[i % pal.length] === pal[0] && i === n - 1 && n % pal.length === 1 ? pal[1] : pal[i % pal.length];
+      html += n === 1
+        ? '<circle cx="200" cy="200" r="' + R + '" fill="' + fill + '"/>'
+        : '<path d="M200 200 L' + x0.toFixed(1) + " " + y0.toFixed(1) + " A" + R + " " + R + " 0 " + (seg > 180 ? 1 : 0) + " 1 " + x1.toFixed(1) + " " + y1.toFixed(1) + ' Z" fill="' + fill + '" stroke="#fff" stroke-width="1.5"/>';
+      const label = t.length > maxChars ? t.slice(0, maxChars - 1) + "…" : t;
+      html += '<text transform="rotate(' + (a0 + seg / 2 - 90).toFixed(2) + ' 200 200)" x="' + (C + R - 28) + '" y="' + (C + fs * 0.35) +
+        '" text-anchor="end" font-size="' + fs + '" font-family="system-ui, -apple-system, sans-serif" font-weight="600" fill="#fff">' + esc(label) + "</text>";
+    });
+    html += '<circle cx="200" cy="200" r="24" fill="var(--bg)" stroke="var(--text)" stroke-width="4"/></g>';
+    html += '<circle cx="200" cy="200" r="' + (R + 4) + '" fill="none" stroke="var(--text)" stroke-width="5"/>';
+    html += '<path d="M200 34 L186 -2 L214 -2 Z" fill="var(--end)" stroke="var(--text)" stroke-width="3" stroke-linejoin="round"/>';
+    $("pickWheel").innerHTML = html;
+    pick.rot = 0;
+    $("pickRot").setAttribute("transform", "rotate(0 200 200)");
+  }
+  function pickInfo() {
+    // Die zuletzt gezogene Person fliegt erst beim nächsten Dreh aus dem Rad – zählt aber schon nicht mehr mit
+    const left = pick.pool.length - (pick.last !== null && $("pickRemove").checked ? 1 : 0);
+    $("pickSpin").disabled = pick.spinning || left === 0;
+    $("pickSpin").innerHTML = pick.spinning ? I("🎡") + " Das Rad dreht …" : I("🎡") + (pick.drawn.length ? " Noch einmal drehen" : " Rad drehen");
+    $("pickDrawn").innerHTML = pick.drawn.length
+      ? "Gezogen: " + pick.drawn.map((n, i) => "<b>" + (i + 1) + ". " + esc(n) + "</b>").join(" · ") + (left ? " · noch " + left + " im Rad" : "")
+      : left + " Namen im Rad";
+    if (!left && pick.last !== null) $("pickDrawn").innerHTML += "<br>Alle wurden gezogen.";
+    $("pickReset").style.visibility = pick.drawn.length ? "" : "hidden";
+    if (!left && !pick.spinning && pick.last === null) { $("pickName").textContent = "Alle wurden gezogen!"; $("pickName").className = "muted"; }
+  }
+  // Der Zufall entscheidet vorher (Zufallsgenerator des Geräts), das Rad läuft genau dorthin aus.
+  function pickSpin() {
+    if (pick.spinning) return;
+    unlockAudio();
+    if (pick.last !== null && $("pickRemove").checked) {
+      pick.pool.splice(pick.pool.indexOf(pick.last), 1);
+      pick.last = null;
+      if (!pick.pool.length) { pickInfo(); return; }
+      pickBuild();
+    }
+    const n = pick.pool.length, seg = 360 / n;
+    const idx = randInt(n);
+    const off = seg * (0.18 + 0.64 * (randInt(1000) / 1000));
+    const from = pick.rot;
+    const want = ((360 - (idx * seg + off)) % 360 + 360) % 360;
+    const total = 360 * 5 + ((want - (from % 360)) % 360 + 360) % 360;
+    const target = from + total, dur = 4800;
+    const ease = (u) => 1 - Math.pow(1 - u, 4);
+    const segAt = (r) => Math.floor((((360 - (r % 360)) % 360) / seg)) % n;
+    let lastSeg = segAt(from);
+    pick.spinning = true;
+    $("pickName").textContent = ""; $("pickName").className = "";
+    pickInfo();
+    const el = $("pickRot"), t0 = performance.now();
+    const frame = (now) => {
+      const u = Math.min(1, (now - t0) / dur);
+      const r = from + total * ease(u);
+      el.setAttribute("transform", "rotate(" + r.toFixed(2) + " 200 200)");
+      const sg = segAt(r);
+      if (sg !== lastSeg) { if (n > 1 && store.sound !== "off") tick(); lastSeg = sg; }
+      if (u < 1) { pick.raf = requestAnimationFrame(frame); return; }
+      pick.rot = target;
+      pick.spinning = false;
+      const name = pick.pool[idx];
+      pick.last = name;
+      pick.drawn.push(name);
+      $("pickName").textContent = name;
+      $("pickName").className = "landed";
+      if (store.sound !== "off") pling(1);
+      if (store.style !== "modern") confettiBurst(30);
+      pickInfo();
+    };
+    pick.raf = requestAnimationFrame(frame);
+  }
+  function pickReset() {
+    if (pick.spinning) return;
+    pick.pool = grpNames(); pick.drawn = []; pick.last = null;
+    $("pickName").textContent = ""; $("pickName").className = "";
+    pickBuild(); pickInfo();
+  }
+  $("grpPickBtn").addEventListener("click", pickStart);
+  $("pickSpin").addEventListener("click", pickSpin);
+  $("pickReset").addEventListener("click", pickReset);
+  $("pickRemove").addEventListener("change", pickInfo);
+
+  // --- Bedienung ---
+  $("grpNames").addEventListener("input", grpUpdate);
+  $("grpNames").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); grpMake("groups"); }
+  });
+  $("grpModeSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-gmode]");
+    if (b) { G.mode = b.dataset.gmode; grpSave(); grpUpdate(); }
+  });
+  function grpStep(d) {
+    if (G.mode === "count") G.count = Math.max(2, Math.min(30, G.count + d));
+    else G.size = Math.max(2, Math.min(15, G.size + d));
+    grpSave(); grpUpdate();
+  }
+  $("grpMinus").addEventListener("click", () => grpStep(-1));
+  $("grpPlus").addEventListener("click", () => grpStep(1));
+  $("grpRest").addEventListener("change", (e) => { G.rest = e.target.value === "small" ? "small" : "spread"; grpSave(); grpUpdate(); });
+  $("grpMake").addEventListener("click", () => grpMake("groups"));
+  $("grpShuffle").addEventListener("click", () => grpMake("list"));
+  $("grpEditBtn").addEventListener("click", () => { grpResult = null; body.classList.remove("g-pick"); grpRender(); $("grpNames").focus(); });
+  $("grpClear").addEventListener("click", () => {
+    $("grpNames").value = ""; grpResult = null; body.classList.remove("g-pick"); setDirty(false);
+    grpRender(); grpUpdate(); $("grpNames").focus();
+  });
+  $("grpFileBtn").addEventListener("click", () => $("grpFile").click());
+  $("grpFile").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) grpLoadFile(f); });
+  $("grpCopy").addEventListener("click", async () => {
+    const ok = await copyText(grpText());
+    if (ok) setDirty(false);
+    flash($("grpCopy"), ok ? I("✅") + " Kopiert" : "Kopieren nicht möglich");
+  });
+  $("grpCsv").addEventListener("click", grpCsv);
+  $("grpPrint").addEventListener("click", grpPrint);
+  grpUpdate();
+
   // Tastatur
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
+    if (e.target.tagName === "TEXTAREA") return;
     if (e.target.tagName === "SELECT" || document.querySelector("dialog[open]")) return;
     if (body.classList.contains("show-reward")) { if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); if (!$("rewardCard").classList.contains("result") && !$("rewardCard").classList.contains("done")) spinWheel(); } return; }
-    if (e.code === "Space") { e.preventDefault(); unlockAudio(); showsTimer() ? timerToggle() : pinToggle(); }
+    if (e.code === "Space") { e.preventDefault(); if (view === "groups") { if (body.classList.contains("g-pick")) pickSpin(); return; } unlockAudio(); showsTimer() ? timerToggle() : pinToggle(); }
     else if (e.key === "r" || e.key === "R") { if (showsTimer()) timerReset(); }
     else if (e.key === "f" || e.key === "F") toggleFs();
     else if (e.key === "l" || e.key === "L") ampelToggle();
@@ -2523,6 +3108,7 @@
     else if (e.key === "1") showView("timer");
     else if (e.key === "2") showView("pin");
     else if (e.key === "3") showView("split");
+    else if (e.key === "4") showView("groups");
   });
 
   // =========================================================

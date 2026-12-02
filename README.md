@@ -7,6 +7,7 @@ Ein Timer für den Unterricht, mit Eule, Lautstärke-Ampel und **Stecknadelstill
 - **Lautstärke-Ampel:** echte Ampel (Grün/Gelb/Rot) neben der Zeit, mit einstellbarer Grenze.
 - **Stecknadelstille:** Ruhige Anzeige während der Stillephase (kleine Eule, kaum Farbe und Bewegung). Das Ziel ist in 10 Nadeln aufgeteilt. Bei Ruhe sinkt die Nadel und fällt mit leisem „pling“ auf den Boden; bei Lärm zittert sie und die Zeit steht.
 - **Beides (geteilte Ansicht):** Timer und Stecknadelstille gleichzeitig – im hohen Fenster (z. B. halber Bildschirm) übereinander, im breiten nebeneinander. Reiter „Beides“ oder Taste 3.
+- **Gruppen (Taste 4):** Zufällige Gruppen nach Gruppengröße oder Anzahl, Rest wird verteilt oder bildet kleinere Gruppen; „Nur mischen“ bringt eine Liste in zufällige Reihenfolge; „Auslosen“ zieht mit einem Glücksrad einzelne Namen (z. B. wer vorträgt), auf Wunsch ohne Wiederholung. Namen einfügen (auch direkt aus Excel kopiert) oder aus einer Excel-/CSV-Datei laden. Ergebnis kopieren, als Excel-Tabelle (CSV) speichern oder drucken bzw. als PDF sichern. **Namen werden nie gespeichert** – sie bleiben nur, solange die App offen ist; ein Hinweis (in der Mac-App auch beim Beenden) erinnert daran, die Einteilung vorher zu sichern.
 - **Zahlen passen immer:** Die große Zeit verkleinert sich automatisch, wenn das Fenster schmal ist (z. B. nur auf einer Bildschirmhälfte) – nichts wird abgeschnitten.
 - **Glücksrad:** Ist das Ziel erreicht, dreht die Stammgruppe ein Glücksrad mit allen Gutscheinen aus einer eigenen Liste; danach folgt eine kurze Frage zum Nachdenken. Gutscheine können sofort eingelöst oder unter „Gutscheine“ für später aufgehoben werden. Große Gutscheine (z. B. Eis) kommen erst ab einer einstellbaren Zielzeit in die Ziehung (Standard: 30 Minuten).
 
@@ -25,7 +26,7 @@ Der Geräte-Sync ist standardmäßig **verborgen**; die App nimmt dann keinerlei
 
 Keine Konten, keine Werbung, keine Tracker. Externe Dienste nur, wenn der Geräte-Sync eingeschaltet ist (siehe oben).
 Das Mikrofon misst nur die Lautstärke. Es wird nichts aufgenommen, gespeichert oder übertragen.
-Auf dem Gerät gespeichert werden nur die gesammelte Stecknadel-Zeit, das Ziel, der Belohnungstext und die Einstellungen. Es werden keine Namen gespeichert.
+Auf dem Gerät gespeichert werden nur die gesammelte Stecknadel-Zeit, das Ziel, der Belohnungstext und die Einstellungen. Es werden keine Namen gespeichert – auch nicht im Gruppengenerator; Excel- und CSV-Dateien werden nur lokal im Browser gelesen.
 
 ## Mac-App
 
