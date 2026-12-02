@@ -1,6 +1,6 @@
 // Klassen-Timer – Offline-Speicher für die App-Dateien.
 // Bei jeder Änderung an der App VERSION erhöhen, damit Geräte die neue Fassung laden.
-const VERSION = "klassentimer-v2.9.0";
+const VERSION = "klassentimer-v3.0.0";
 const FILES = [
   "./",
   "./index.html",

@@ -886,9 +886,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
         case "running":
             timerRunning = body["value"] as? Bool ?? false
             setKeepAwake(timerRunning)
+        case "print":
+            printPage()
         default:
             break
         }
+    }
+
+    /// Druckdialog für die Web-App (z. B. Gruppeneinteilung). Dort gibt es unten links „PDF → Als PDF sichern“.
+    func printPage() {
+        let info = NSPrintInfo.shared.copy() as! NSPrintInfo
+        info.horizontalPagination = .fit
+        info.verticalPagination = .automatic
+        info.isHorizontallyCentered = false
+        info.isVerticallyCentered = false
+        let op = webView.printOperation(with: info)
+        op.showsPrintPanel = true
+        op.showsProgressPanel = true
+        op.jobTitle = "Klassen-Timer – Gruppen"
+        // Ohne Größe druckt WKWebView leere Seiten
+        op.view?.frame = webView.bounds
+        log("Drucken geöffnet")
+        op.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
     }
 
     /// Verhindert, dass der Bildschirm ausgeht, solange ein Timer läuft.
