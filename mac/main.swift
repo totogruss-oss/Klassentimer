@@ -165,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     var buddyTimer: Timer?
     var pinnedFront = false
     var timerRunning = false      // meldet die Web-App: läuft ein Timer oder die Stecknadelstille?
+    var groupsUnsaved = false     // meldet die Web-App: Gruppeneinteilung noch nicht kopiert/gesichert
     var userHidden = false        // bewusst über die Menüleisten-Eule versteckt → keine Rand-Eule
     var clickMonitor: Any?
     var lastBuddyState: Bool?
@@ -356,11 +357,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
 
     @objc func quitApp(_ sender: Any?) {
-        if timerRunning {
+        if timerRunning || groupsUnsaved {
             activateApp()
             let alert = NSAlert()
             alert.messageText = "Klassen-Timer beenden?"
-            alert.informativeText = "Es läuft gerade ein Timer oder die Stecknadelstille. Gesammelte Stecknadel-Zeit bleibt gespeichert."
+            var text: [String] = []
+            if groupsUnsaved {
+                text.append("Die Gruppeneinteilung wird nicht gespeichert und ist nach dem Beenden weg. "
+                    + "Vorher im Reiter „Gruppen“ kopieren oder als Excel bzw. PDF sichern.")
+            }
+            if timerRunning {
+                text.append("Es läuft gerade ein Timer oder die Stecknadelstille. Gesammelte Stecknadel-Zeit bleibt gespeichert.")
+            }
+            alert.informativeText = text.joined(separator: "\n\n")
             alert.addButton(withTitle: "Beenden")
             alert.addButton(withTitle: "Abbrechen")
             if alert.runModal() != .alertFirstButtonReturn { return }
@@ -761,6 +770,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             + "Das dauert nur ein paar Sekunden, danach startet der Klassen-Timer neu. "
             + "Gesammelte Stecknadel-Zeit, Gutscheine und Einstellungen bleiben erhalten."
             + (timerRunning ? "\n\nAchtung: Ein gerade laufender Timer wird dabei beendet." : "")
+            + (groupsUnsaved ? "\n\nAchtung: Die Gruppeneinteilung ist noch nicht gesichert und geht dabei verloren." : "")
         alert.addButton(withTitle: "Jetzt aktualisieren")
         alert.addButton(withTitle: "Später")
         if alert.runModal() == .alertFirstButtonReturn { installUpdate(expected: remote) }
@@ -888,6 +898,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
             setKeepAwake(timerRunning)
         case "print":
             printPage()
+        case "unsaved":
+            groupsUnsaved = body["value"] as? Bool ?? false
         default:
             break
         }
