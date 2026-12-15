@@ -750,7 +750,17 @@
   #grpPreview { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: var(--muted); }
   body:not(.g-sizeMode) #grpRest { display: none; }
   body:not(.g-result):not(.g-pick) #grpExport { display: none; }
-  body.g-pick #grpCopy, body.g-pick #grpCsv, body.g-pick #grpPrint { display: none; }
+  body.g-pick #grpSaveWrap, body.g-pick #grpMake { display: none; }
+  body:not(.gk-groups) #grpSizeGroup { display: none; }
+  #grpSaveWrap { position: relative; }
+  #grpSaveMenu {
+    display: none; position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 60;
+    flex-direction: column; gap: 6px; padding: 8px; min-width: 230px;
+    background: var(--bg); border: 2px solid var(--btn-line); border-radius: 14px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.18);
+  }
+  #grpSaveMenu.open { display: flex; }
+  #grpSaveMenu button { width: 100%; justify-content: flex-start; text-align: left; white-space: nowrap; }
 
   /* Auslosen mit Glücksrad */
   #grpPick { display: none; height: 100%; align-items: center; justify-content: center; gap: 4cqw; }
@@ -771,7 +781,7 @@
     #pickSide { flex: 0 0 auto; }
   }
   body.modern .gcard { border-width: 1px; border-top-width: .22em; border-radius: 12px; }
-  body[data-size="s"] #grpModeSeg { display: inline-flex; }
+  body[data-size="s"] #grpModeSeg, body[data-size="s"] #grpKindSeg { display: inline-flex; }
 
   /* Drucken / als PDF sichern: nur die Gruppen, schwarz auf weiß */
   @media print {
@@ -1044,7 +1054,7 @@
 
   <!-- Gruppen -->
   <div class="ctl" id="ctlGroups">
-    <div class="group essential">
+    <div class="group essential" id="grpSizeGroup">
       <div class="seg" id="grpModeSeg" role="group" aria-label="Wie sollen die Gruppen gebildet werden?">
         <button type="button" data-gmode="size">Gruppengröße</button>
         <button type="button" data-gmode="count">Anzahl Gruppen</button>
@@ -1059,16 +1069,24 @@
       <span id="grpPreview"></span>
     </div>
     <div class="group essential">
+      <div class="seg" id="grpKindSeg" role="group" aria-label="Was soll entstehen?">
+        <button type="button" data-gkind="groups" title="Zufällige Gruppen bilden">Gruppen</button>
+        <button type="button" data-gkind="list" title="Alle Namen in eine zufällige Reihenfolge bringen">Reihenfolge</button>
+        <button type="button" data-gkind="pick" title="Einzelne Namen mit dem Glücksrad auslosen (z. B. wer vorträgt)">Auslosen</button>
+      </div>
       <button class="primary" type="button" id="grpMake"><span class="ico">🎲</span> Gruppen bilden</button>
-      <button type="button" id="grpShuffle" title="Nur die Reihenfolge zufällig mischen (wie random.org)"><span class="ico">🔀</span> Nur mischen</button>
-      <button type="button" id="grpPickBtn" title="Einzelne Namen mit dem Glücksrad auslosen (z. B. wer vorträgt)"><span class="ico">🎡</span> Auslosen</button>
     </div>
     <div class="group essential" id="grpExport">
-      <button type="button" id="grpEditBtn"><span class="ico">✏️</span> Namen</button>
+      <button type="button" id="grpEditBtn" title="Zurück zur Namensliste"><span class="ico">✏️</span> Namen</button>
       <button type="button" id="grpReset" title="Alles zurücksetzen: Namen und Einteilung löschen"><span class="ico">↺</span> Neu starten</button>
-      <button type="button" id="grpCopy"><span class="ico">📋</span> Kopieren</button>
-      <button type="button" id="grpCsv" title="Als Tabelle für Excel speichern"><span class="ico">📊</span> Excel</button>
-      <button type="button" id="grpPrint" title="Drucken oder als PDF sichern"><span class="ico">🖨️</span> PDF</button>
+      <div id="grpSaveWrap">
+        <button type="button" id="grpSaveBtn" aria-haspopup="true" aria-expanded="false"><span class="ico">💾</span> Sichern ▾</button>
+        <div id="grpSaveMenu" role="menu">
+          <button type="button" role="menuitem" id="grpCopy"><span class="ico">📋</span> Kopieren</button>
+          <button type="button" role="menuitem" id="grpCsv"><span class="ico">📊</span> Als Excel-Tabelle</button>
+          <button type="button" role="menuitem" id="grpPrint"><span class="ico">🖨️</span> Drucken / als PDF</button>
+        </div>
+      </div>
     </div>
   </div>
 </footer>
@@ -1198,7 +1216,7 @@
   <p><strong>Design:</strong> „5–8“ mit Eule und Karopapier, „9–10“ schlicht und modern. Beide gibt es hell und dunkel.</p>
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
   <p><strong>Beides:</strong> Der Reiter „Beides“ (Taste <kbd>3</kbd>) zeigt Timer und Stecknadelstille gleichzeitig – in einem hohen Fenster (z. B. halber Bildschirm) übereinander, in einem breiten nebeneinander. Die Leertaste und die Eule steuern dann den Timer, die Stecknadelstille startest du mit ihrem eigenen Knopf. Die Zahlen passen sich automatisch der Fenstergröße an.</p>
-  <p><strong>Gruppen:</strong> Namen einfügen (einer pro Zeile, direkt aus Excel kopieren geht auch) oder eine Excel-/CSV-Datei laden. Dann Gruppengröße oder Anzahl der Gruppen wählen und „Gruppen bilden“ drücken – der Zufall kommt aus dem Zufallsgenerator des Geräts. „Nur mischen“ bringt die Liste in eine zufällige Reihenfolge. „Auslosen“ zeigt alle Namen auf einem Glücksrad – ein Dreh lost einen Namen aus (z. B. wer vorträgt); Gezogene kommen auf Wunsch nicht noch einmal dran. Noch einmal „Neu würfeln“ bildet mit denselben Namen neue Gruppen; „Neu starten“ löscht alles. Ergebnis kopieren, als Excel-Tabelle speichern oder drucken bzw. als PDF sichern. Die Namen werden nicht gespeichert: Beim Schließen oder Neuladen sind sie weg – ein Hinweis erinnert daran, die Einteilung vorher zu sichern.</p>
+  <p><strong>Gruppen:</strong> Namen einfügen (einer pro Zeile, direkt aus Excel kopieren geht auch) oder eine Excel-/CSV-Datei laden. Dann Gruppengröße oder Anzahl der Gruppen wählen und „Gruppen bilden“ drücken – der Zufall kommt aus dem Zufallsgenerator des Geräts. In der Leiste unten wählst du, was entstehen soll: „Gruppen“, „Reihenfolge“ (die ganze Liste zufällig gemischt) oder „Auslosen“. „Auslosen“ zeigt alle Namen auf einem Glücksrad – ein Dreh lost einen Namen aus (z. B. wer vorträgt); Gezogene kommen auf Wunsch nicht noch einmal dran. „Neu würfeln“ bildet mit denselben Namen neue Gruppen; „Neu starten“ löscht alles. Unter „Sichern“: kopieren, als Excel-Tabelle speichern oder drucken bzw. als PDF sichern. Die Namen werden nicht gespeichert: Beim Schließen oder Neuladen sind sie weg – ein Hinweis erinnert daran, die Einteilung vorher zu sichern.</p>
   <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>–<kbd>4</kbd> Timer/Stecknadelstille/Beides/Gruppen</p>
   <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen – auch nicht im Gruppengenerator: Die eingefügten Namen bleiben nur, solange die App offen ist.<span class="syncOnly"> Nur wenn der Geräte-Sync eingeschaltet ist („Ziel &amp; Belohnung“ → Geräte-Sync), werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene Gutscheine zusätzlich bei Supabase (Rechenzentrum Frankfurt) gespeichert – über einen zufälligen Code, ohne Konto.</span></p>
   <p style="color:var(--muted);font-size:14px" id="verTxt">Version 3.1</p>
@@ -2680,6 +2698,8 @@
   const G = store.groups;
   const GROUP_COLORS = ["#2563eb", "#16a34a", "#ea580c", "#9333ea", "#0891b2", "#db2777", "#ca8a04", "#4f46e5", "#059669", "#dc2626"];
   let grpResult = null; // { kind: "groups" | "list", groups: [[...]] }
+  let gKind = "groups"; // startet immer mit „Gruppen“
+  const grpLast = { groups: null, list: null }; // letztes Ergebnis je Art, nur im Arbeitsspeicher
   let grpDirty = false; // Einteilung noch nicht kopiert/gesichert → Hinweis vor dem Schließen
 
   // Zufall aus dem Zufallsgenerator des Geräts, ohne Verzerrung
@@ -2764,6 +2784,7 @@
       sizes.forEach(sz => { groups.push(mixed.slice(p, p + sz)); p += sz; });
     }
     grpResult = { kind, groups, at: new Date() };
+    grpLast[kind] = grpResult;
     setDirty(true);
     grpRender();
   }
@@ -2790,9 +2811,12 @@
   }
   // Nach dem Bilden zeigen die Knöpfe, dass ein weiterer Klick neu würfelt
   function grpLabels() {
-    const k = grpResult && grpResult.kind;
-    $("grpMake").innerHTML = I("🎲") + (k === "groups" ? " Neu würfeln" : " Gruppen bilden");
-    $("grpShuffle").innerHTML = I("🔀") + (k === "list" ? " Neu mischen" : " Nur mischen");
+    const has = grpResult && grpResult.kind === gKind;
+    $("grpMake").innerHTML = gKind === "pick" ? I("🎡") + " Auslosen"
+      : gKind === "list" ? I("🔀") + (has ? " Neu mischen" : " Mischen")
+      : I("🎲") + (has ? " Neu würfeln" : " Gruppen bilden");
+    ["groups", "list", "pick"].forEach(k => body.classList.toggle("gk-" + k, gKind === k));
+    $("grpKindSeg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.gkind === gKind));
   }
   function grpRender() {
     grpLabels();
@@ -2974,6 +2998,7 @@
       return;
     }
     pick.pool = names; pick.drawn = []; pick.last = null;
+    gKind = "pick";
     grpResult = null; grpRender();
     body.classList.add("g-pick");
     $("pickName").textContent = ""; $("pickName").className = "";
@@ -3066,16 +3091,43 @@
     $("pickName").textContent = ""; $("pickName").className = "";
     pickBuild(); pickInfo();
   }
-  $("grpPickBtn").addEventListener("click", pickStart);
   $("pickSpin").addEventListener("click", pickSpin);
   $("pickReset").addEventListener("click", pickReset);
   $("pickRemove").addEventListener("change", pickInfo);
 
   // --- Bedienung ---
-  $("grpNames").addEventListener("input", grpUpdate);
+  $("grpNames").addEventListener("input", () => { grpLast.groups = grpLast.list = null; grpUpdate(); });
   $("grpNames").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); grpMake("groups"); }
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); grpPrimary(); }
   });
+  function grpPrimary() {
+    grpMenu(false);
+    if (gKind === "pick") pickStart(); else grpMake(gKind);
+  }
+  // Art wechseln: Gruppen / Reihenfolge / Auslosen. Ist schon ein Ergebnis zu sehen, wechselt die Ansicht mit.
+  function grpSetKind(k) {
+    if (pick.spinning) return;
+    const showing = !!grpResult || body.classList.contains("g-pick");
+    gKind = k; grpMenu(false);
+    if (showing && grpNames().length >= 2) {
+      if (k === "pick") { pickStart(); return; }
+      body.classList.remove("g-pick");
+      if (grpLast[k]) { grpResult = grpLast[k]; grpRender(); }
+      else grpMake(k);
+      return;
+    }
+    grpLabels();
+  }
+  $("grpKindSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-gkind]");
+    if (b) grpSetKind(b.dataset.gkind);
+  });
+  function grpMenu(open) {
+    $("grpSaveMenu").classList.toggle("open", open);
+    $("grpSaveBtn").setAttribute("aria-expanded", open);
+  }
+  $("grpSaveBtn").addEventListener("click", (e) => { e.stopPropagation(); grpMenu(!$("grpSaveMenu").classList.contains("open")); });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#grpSaveWrap")) grpMenu(false); });
   $("grpModeSeg").addEventListener("click", (e) => {
     const b = e.target.closest("[data-gmode]");
     if (b) { G.mode = b.dataset.gmode; grpSave(); grpUpdate(); }
@@ -3088,11 +3140,11 @@
   $("grpMinus").addEventListener("click", () => grpStep(-1));
   $("grpPlus").addEventListener("click", () => grpStep(1));
   $("grpRest").addEventListener("change", (e) => { G.rest = e.target.value === "small" ? "small" : "spread"; grpSave(); grpUpdate(); });
-  $("grpMake").addEventListener("click", () => grpMake("groups"));
-  $("grpShuffle").addEventListener("click", () => grpMake("list"));
+  $("grpMake").addEventListener("click", grpPrimary);
   $("grpEditBtn").addEventListener("click", () => { grpResult = null; body.classList.remove("g-pick"); grpRender(); $("grpNames").focus(); });
   function grpResetAll() {
     $("grpNames").value = ""; grpResult = null; body.classList.remove("g-pick"); setDirty(false);
+    gKind = "groups"; grpLast.groups = grpLast.list = null;
     cancelAnimationFrame(pick.raf); pick.spinning = false; pick.pool = []; pick.drawn = []; pick.last = null;
     grpRender(); grpUpdate(); $("grpNames").focus();
   }
@@ -3106,11 +3158,13 @@
   $("grpCopy").addEventListener("click", async () => {
     const ok = await copyText(grpText());
     if (ok) setDirty(false);
-    flash($("grpCopy"), ok ? I("✅") + " Kopiert" : "Kopieren nicht möglich");
+    grpMenu(false);
+    flash($("grpSaveBtn"), ok ? I("✅") + " Kopiert" : "Kopieren nicht möglich");
   });
-  $("grpCsv").addEventListener("click", grpCsv);
-  $("grpPrint").addEventListener("click", grpPrint);
+  $("grpCsv").addEventListener("click", () => { grpMenu(false); grpCsv(); });
+  $("grpPrint").addEventListener("click", () => { grpMenu(false); grpPrint(); });
   grpUpdate();
+  grpLabels();
 
   // Tastatur
   document.addEventListener("keydown", (e) => {
