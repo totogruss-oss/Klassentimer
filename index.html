@@ -743,6 +743,9 @@
   .gcard.list ol { columns: calc(var(--gf) * 9) auto; column-gap: 1.2em; list-style: decimal inside; }
   .gcard.list li::marker { color: var(--muted); font-family: var(--digits); }
   #grpPrintHead { display: none; }
+  #grpGrid.fresh { animation: grpFresh .35s ease-out; }
+  @keyframes grpFresh { from { opacity: .15; transform: scale(.985); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #grpGrid.fresh { animation: none; } }
   .grpNum { font-family: var(--digits); font-weight: 700; font-size: 22px; min-width: 2.2ch; text-align: center; }
   #grpPreview { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: var(--muted); }
   body:not(.g-sizeMode) #grpRest { display: none; }
@@ -1062,6 +1065,7 @@
     </div>
     <div class="group essential" id="grpExport">
       <button type="button" id="grpEditBtn"><span class="ico">✏️</span> Namen</button>
+      <button type="button" id="grpReset" title="Alles zurücksetzen: Namen und Einteilung löschen"><span class="ico">↺</span> Neu starten</button>
       <button type="button" id="grpCopy"><span class="ico">📋</span> Kopieren</button>
       <button type="button" id="grpCsv" title="Als Tabelle für Excel speichern"><span class="ico">📊</span> Excel</button>
       <button type="button" id="grpPrint" title="Drucken oder als PDF sichern"><span class="ico">🖨️</span> PDF</button>
@@ -1194,10 +1198,10 @@
   <p><strong>Design:</strong> „5–8“ mit Eule und Karopapier, „9–10“ schlicht und modern. Beide gibt es hell und dunkel.</p>
   <p><strong>Fenstergröße:</strong> Das Fenster lässt sich auf eine Bildschirmhälfte oder in eine Ecke ziehen – die Anzeige passt sich an. Im kleinen Fenster blendet ein Tippen die Knöpfe ein.</p>
   <p><strong>Beides:</strong> Der Reiter „Beides“ (Taste <kbd>3</kbd>) zeigt Timer und Stecknadelstille gleichzeitig – in einem hohen Fenster (z. B. halber Bildschirm) übereinander, in einem breiten nebeneinander. Die Leertaste und die Eule steuern dann den Timer, die Stecknadelstille startest du mit ihrem eigenen Knopf. Die Zahlen passen sich automatisch der Fenstergröße an.</p>
-  <p><strong>Gruppen:</strong> Namen einfügen (einer pro Zeile, direkt aus Excel kopieren geht auch) oder eine Excel-/CSV-Datei laden. Dann Gruppengröße oder Anzahl der Gruppen wählen und „Gruppen bilden“ drücken – der Zufall kommt aus dem Zufallsgenerator des Geräts. „Nur mischen“ bringt die Liste in eine zufällige Reihenfolge. „Auslosen“ zeigt alle Namen auf einem Glücksrad – ein Dreh lost einen Namen aus (z. B. wer vorträgt); Gezogene kommen auf Wunsch nicht noch einmal dran. Ergebnis kopieren, als Excel-Tabelle speichern oder drucken bzw. als PDF sichern. Die Namen werden nicht gespeichert: Beim Schließen oder Neuladen sind sie weg – ein Hinweis erinnert daran, die Einteilung vorher zu sichern.</p>
+  <p><strong>Gruppen:</strong> Namen einfügen (einer pro Zeile, direkt aus Excel kopieren geht auch) oder eine Excel-/CSV-Datei laden. Dann Gruppengröße oder Anzahl der Gruppen wählen und „Gruppen bilden“ drücken – der Zufall kommt aus dem Zufallsgenerator des Geräts. „Nur mischen“ bringt die Liste in eine zufällige Reihenfolge. „Auslosen“ zeigt alle Namen auf einem Glücksrad – ein Dreh lost einen Namen aus (z. B. wer vorträgt); Gezogene kommen auf Wunsch nicht noch einmal dran. Noch einmal „Neu würfeln“ bildet mit denselben Namen neue Gruppen; „Neu starten“ löscht alles. Ergebnis kopieren, als Excel-Tabelle speichern oder drucken bzw. als PDF sichern. Die Namen werden nicht gespeichert: Beim Schließen oder Neuladen sind sie weg – ein Hinweis erinnert daran, die Einteilung vorher zu sichern.</p>
   <p><strong>Tasten:</strong> <kbd>Leertaste</kbd> Start/Pause · <kbd>R</kbd> Zurücksetzen · <kbd>F</kbd> Vollbild · <kbd>L</kbd> Ampel · <kbd>D</kbd> Design · <kbd>1</kbd>–<kbd>4</kbd> Timer/Stecknadelstille/Beides/Gruppen</p>
   <p><strong>Datenschutz:</strong> Der Klassen-Timer läuft vollständig auf diesem Gerät, ohne Konten und ohne Werbung. Das Mikrofon misst nur die Lautstärke – es wird nichts aufgenommen, gespeichert oder übertragen. Auf diesem Gerät gespeichert werden ausschließlich: gesammelte Stecknadel-Zeit, Ziel, Belohnungstext und Einstellungen. Keine Namen – auch nicht im Gruppengenerator: Die eingefügten Namen bleiben nur, solange die App offen ist.<span class="syncOnly"> Nur wenn der Geräte-Sync eingeschaltet ist („Ziel &amp; Belohnung“ → Geräte-Sync), werden Stecknadel-Zeit, Ziel, Gutschein-Listen und aufgehobene Gutscheine zusätzlich bei Supabase (Rechenzentrum Frankfurt) gespeichert – über einen zufälligen Code, ohne Konto.</span></p>
-  <p style="color:var(--muted);font-size:14px" id="verTxt">Version 3.0</p>
+  <p style="color:var(--muted);font-size:14px" id="verTxt">Version 3.1</p>
   <div class="dlgBtns"><button class="primary" id="infoClose">Schließen</button></div>
 </dialog>
 
@@ -2784,7 +2788,14 @@
     return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) + ", " +
       d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr";
   }
+  // Nach dem Bilden zeigen die Knöpfe, dass ein weiterer Klick neu würfelt
+  function grpLabels() {
+    const k = grpResult && grpResult.kind;
+    $("grpMake").innerHTML = I("🎲") + (k === "groups" ? " Neu würfeln" : " Gruppen bilden");
+    $("grpShuffle").innerHTML = I("🔀") + (k === "list" ? " Neu mischen" : " Nur mischen");
+  }
   function grpRender() {
+    grpLabels();
     body.classList.toggle("g-result", !!grpResult);
     if (grpResult) body.classList.remove("g-pick");
     if (!grpResult) { $("grpGrid").innerHTML = ""; return; }
@@ -2801,6 +2812,7 @@
         g.map(n => "<li>" + esc(n) + "</li>").join("") + "</ol></div>").join("");
     }
     $("grpGrid").innerHTML = html;
+    const gg = $("grpGrid"); gg.classList.remove("fresh"); void gg.offsetWidth; gg.classList.add("fresh");
     requestAnimationFrame(fitGroups);
   }
 
@@ -3079,9 +3091,15 @@
   $("grpMake").addEventListener("click", () => grpMake("groups"));
   $("grpShuffle").addEventListener("click", () => grpMake("list"));
   $("grpEditBtn").addEventListener("click", () => { grpResult = null; body.classList.remove("g-pick"); grpRender(); $("grpNames").focus(); });
-  $("grpClear").addEventListener("click", () => {
+  function grpResetAll() {
     $("grpNames").value = ""; grpResult = null; body.classList.remove("g-pick"); setDirty(false);
+    cancelAnimationFrame(pick.raf); pick.spinning = false; pick.pool = []; pick.drawn = []; pick.last = null;
     grpRender(); grpUpdate(); $("grpNames").focus();
+  }
+  $("grpClear").addEventListener("click", grpResetAll);
+  $("grpReset").addEventListener("click", () => {
+    if (grpDirty && !confirm("Die Einteilung ist noch nicht gesichert. Trotzdem alles löschen und neu starten?")) return;
+    grpResetAll();
   });
   $("grpFileBtn").addEventListener("click", () => $("grpFile").click());
   $("grpFile").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) grpLoadFile(f); });
